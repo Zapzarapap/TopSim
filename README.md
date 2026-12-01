@@ -34,4 +34,4 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 - 35-Stunden-Woche: Grundproduktivität 45 statt 50 Stück je Fertigungsmitarbeiter (`N.grundprod`), Sozialplan in der Fertigung ab der ersten Entlassung (`N.sp_ab_erster`).
 - Verlust aus Anlagenverkauf steht in der GuV unter Sonstigem Aufwand (nicht zahlungswirksam), im Cashflow-Statement als Abgang zum Buchwert.
 - Annahmen ohne Beleg in den P3-Nachrichten (Marktwachstum, Einsatzstoffpreise, Zinsen, Anlagenpreis Typ C 30 MEUR, Lieferung der Ausschreibung in P4) sind in `perioden.json` als Text vermerkt und im Reiter Wirtschaftsnachrichten sichtbar.
-- Neuentwicklung Gen. 2 ist nicht im Modell.
+- Neuentwicklung Gen. 2: Formularfelder (F&E-Personal, Ökologie, Wertanalyse Gen. 2), deren Kosten und ein Reiter mit Anforderung, Dauer (lineare Schätzung aus 170–180 Mannjahren) und Kostenvergleich Gen. 1/Gen. 2. Der Markteffekt der Einführung ist nicht im Modell.

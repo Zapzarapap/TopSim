@@ -356,5 +356,27 @@
    1890,
    0
   ]
+ },
+ "neuentwicklung": {
+  "tech": [
+   80,
+   "TNB04 P2: Technologieindex Copy Classic Gen. 2"
+  ],
+  "oeko": [
+   80,
+   "TNB04 P2: Ökologieindex Gen. 2"
+  ],
+  "wa": [
+   0.9,
+   "TNB04 P2: Wertanalyseindex Gen. 2"
+  ],
+  "tech_ziel": 100.0,
+  "mannjahre": [
+   175,
+   "Text Neuentwicklung P3: 170–180 Mannjahre über 2 Jahre, Technologieindex ≥ 100 nötig"
+  ],
+  "q": "Text Neuentwicklung P3: von 80 auf 100 Punkte brauchen 170–180 Mannjahre (Mitte 175) → ca. 0,114 Punkte je Mannjahr. Lineare Annahme, nur eine Quelle.",
+  "start": 3,
+  "einfuehrung_fruehestens": 4
  }
 }

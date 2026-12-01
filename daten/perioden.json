@@ -81,7 +81,10 @@
    "div": 0,
    "plan_absatz": 41000,
    "plan_ekr": 16,
-   "plan_ocf": 16
+   "plan_ocf": 16,
+   "tech2": 0,
+   "oeko2": 0,
+   "wa2": 0
   },
   "ist": {
    "quelle": "Sammelbericht P1",
@@ -234,7 +237,10 @@
    "div": 0,
    "plan_absatz": 44000,
    "plan_ekr": 32,
-   "plan_ocf": 18
+   "plan_ocf": 18,
+   "tech2": 0,
+   "oeko2": 0,
+   "wa2": 0
   },
   "ist": {
    "quelle": "Sammelbericht P2",
@@ -347,8 +353,20 @@
    "grundprod_text": "Wöchentliche Arbeitszeit 35 statt 39 Stunden → Fertigungskapazität pro Person 45 statt 50 Stück (−10 %)",
    "sp_ab_erster": true,
    "sp_text": "Tarifvereinbarung: in der Fertigung keine Entlassungen. Falls doch, Sozialplankosten ab der ersten Entlassung (statt erst über 10 %)",
-   "gen2_text": "Neuentwicklung COPY Classic – Gen. 2 jetzt möglich: 50 Stück je Mitarbeiter, 0,9 Kapazitätseinheiten je Gerät, Einsatzstoffe 600 / 500 / 400 / 350 €, Betriebsstoffe 40 €. In der Markteinführungsperiode wird der Fertiglagerbestand Gen. 1 verschrottet (Restposten zu ca. 80 % der Herstellkosten an Auslandskunden). Nicht im Modell.",
-   "konj_text": "Sozialprodukt +3 %, Investitionen +2 %, Lebenshaltung +2 %, Löhne stagnieren"
+   "gen2_text": "Neuentwicklung COPY Classic – Gen. 2: Beginn in P3, Markteinführung frühestens P4. Für ein marktreifes Produkt ist ein Technologieindex von 100 nötig (jetzt 80; Ökologie 80, Wertanalyse 0,90). Aufwand laut Entwicklungsteam: 170–180 Mannjahre über 2 Jahre. Einführen erst, wenn die Indizes über denen von Gen. 1 liegen, sonst drohen massive Umsatzeinbrüche. In der Einführungsperiode wird Gen. 1 aus dem Markt genommen, der Fertiglagerbestand Gen. 1 verschrottet (Restposten ca. 80 % der Herstellkosten an Auslandskunden), Einsatzstoffe Gen. 1 sind für Gen. 2 verwendbar. Neuerungseffekt: deutlich höherer Absatz in der Einführungsperiode, umso stärker je früher. Gewonnene Ausschreibungen der Vorperiode sind dann mit Gen. 2 zu beliefern. Daten Gen. 2: 50 Stück je MA, 0,9 Kapazitätseinheiten je Gerät, 1 Einheit Einsatzstoffe (600/500/400/350 €), Betriebsstoffe 40 €. Nur das Formular und die Kosten der Entwicklung sind im Modell, nicht der Markteffekt.",
+   "konj_text": "Sozialprodukt +3 %, Investitionen +2 %, Lebenshaltung +2 %, Löhne stagnieren",
+   "gen2": {
+    "ma_prod": 50,
+    "kap_einheiten": 0.9,
+    "es_einheiten": 1,
+    "betriebsstoff": 40,
+    "es_preise": [
+     600,
+     500,
+     400,
+     350
+    ]
+   }
   },
   "entscheidung": {
    "quelle": "Vorbelegung: Entscheidungen P2 fortgeschrieben; Investitionen und Kredit 0; Einstellungen Fertigung +80 als Platzhalter (ohne Aufbau läge die Personalauslastung wegen der 35-Stunden-Woche über 100 %)",
@@ -391,7 +409,10 @@
    "div": 0,
    "plan_absatz": 44000,
    "plan_ekr": 25.6,
-   "plan_ocf": 17.3
+   "plan_ocf": 17.3,
+   "tech2": 0,
+   "oeko2": 0,
+   "wa2": 0
   }
  }
 }

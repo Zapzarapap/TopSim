@@ -55,7 +55,8 @@ const FELDER = {
     ['Preis/Werbung', [['preis', 'Preis Markt 1', 'EUR', 10, 'preis'], ['werbung', 'Werbung Markt 1', 'MEUR', 0.5, 'werbung']]],
     ['Vertrieb', [['vertrieb', 'Vertrieb (Anz. Personen)', 'Endbestand', 1, 'vertrieb']]],
     ['Corporate Identity', [['ci', 'Corporate Identity', 'MEUR', 0.5, 'ci']]],
-    ['Produktentwicklung', [['tech', 'Mitarbeiterendbestand Technologie', 'Personen', 1], ['oeko', 'Ökologie', 'MEUR', 0.25], ['wa', 'Wertanalyse', 'MEUR', 0.25]]],
+    ['Produktentwicklung', [['tech', 'Mitarbeiterendbestand Technologie', 'Personen', 1], ['oeko', 'Ökologie', 'MEUR', 0.25], ['wa', 'Wertanalyse', 'MEUR', 0.25],
+      ...(stand.neuentwicklung ? [['tech2', 'Technologie Gen. 2 (Mitarbeiterendbestand)', 'Personen, Neuentwicklung', 1], ['oeko2', 'Ökologie Gen. 2', 'MEUR', 0.25], ['wa2', 'Wertanalyse Gen. 2', 'MEUR', 0.25]] : [])]],
     ['Sonstige Märkte – Copy Classic', [['ga', 'Großabnehmer', `Stück (max. ${fz(N.ga_max)} à ${fz(N.ga_preis)} €)`, 500], ['aus_preis', 'Ausschreibung (Gebot)', `EUR/Stück, Lieferung P${PLAN + 1}`, 10]]],
     ['Marktforschung', [['mafo', 'Marktforschungsbericht', '0,1 MEUR', 'check']]],
   ]],
@@ -195,6 +196,7 @@ function hinweise() {
   if (pa > 0.02 || pe > 1 || po > 1) add('gelb', `Planwerte weichen von der Basis-Simulation ab (Absatz ${fz(+F.plan_absatz)} vs. ${fz(v('absatz') + v('ga_lief'))}, EKR ${fz(+F.plan_ekr, 1)} vs. ${fz(v('ekr'), 1)} %, OCF ${fz(+F.plan_ocf, 1)} vs. ${fz(v('ocf'), 1)} MEUR). Erwartete Planungsqualität ${fz(v('pq'), 1)} Punkte. Knopf „Planwerte = Basis-Simulation“ links.`);
   if (+F.aus_preis > 0) add('info', `Ausschreibung: Gebot ${fz(+F.aus_preis)} € wirkt erst in P${PLAN + 1} (Lieferung ${fz(N.ausschreibung_menge)} Stück und Zahlung). Siehe Reiter „Ausschreibung P${PLAN + 1}“.`);
   if (+F.tech < 35) add('gelb', `Weniger F&E-Personal: Technologieindex kann sinken. Aktuell ${fz(stand.markt.technologie[0], 2)} (Konkurrenz bis ${fz(Math.max(...stand.markt.technologie), 2)}). Wirkung auf die Nachfrage ist im Modell nicht enthalten.`);
+  if (+F.tech2 > 0) add('info', `Neuentwicklung Gen. 2: ${fz(+F.tech2)} zusätzliche F&E-Mitarbeiter kosten ca. ${fz(+F.tech2 * N.gehalt.fue * (1 + F.pnk / 100 + 0.05) / 1e6, 2)} MEUR Personal je Periode. Technologieindex Gen. 2 danach ca. ${fz(v('g2_tech'), 1)} von 100 nötigen (Schätzung). Siehe Reiter „Neuentwicklung Gen. 2“.`);
   if (+F.preis > stand.vorperiode.preis) add('info', `Preiserhöhung um ${fz(+F.preis - stand.vorperiode.preis)} €: Laut Handbuch bevorzugen Kunden konstante Preise (Kundenzufriedenheit). Das Modell rechnet nur die Preiselastizität.`);
   if (RUECK) H.unshift(['info', `<b>Rückblick:</b> Periode ${PLAN} ist schon gelaufen. Das Formular enthält eure tatsächlichen Entscheidungen, die Kacheln zeigen zusätzlich das Ist, die Tabellen haben eine Spalte „${VGL_L}“. Eingaben hier ändern nichts an P${NEUESTE}.`]);
   if (!H.length) add('gruen', 'Keine Auffälligkeiten.');
@@ -206,10 +208,10 @@ function hinweise() {
 // Reiter
 // =============================================================================================
 const TABS = [['guv', 'GuV'], ['liq', 'Liquidität'], ['bilanz', 'Bilanz'], ['kosten', 'Kosten'], ['lager', 'Lager'], ['kap', 'Kapazität & Personal'], ['nachfrage', 'Nachfrage'],
-  ['wirkung', 'Wirkung je Entscheidung'], ['plan', 'Planwerte'], ['aus', `Ausschreibung P${PLAN + 1}`], ['backtest', `Backtest P${BTP}`], ['news', 'Wirtschaftsnachrichten']];
+  ['wirkung', 'Wirkung je Entscheidung'], ['plan', 'Planwerte'], ['aus', `Ausschreibung P${PLAN + 1}`], ...(stand.neuentwicklung && N.gen2 ? [['gen2', 'Neuentwicklung Gen. 2']] : []), ['backtest', `Backtest P${BTP}`], ['news', 'Wirtschaftsnachrichten']];
 function tabs() {
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'akt' : ''}">${l}</button>`).join('');
-  $('tabinhalt').innerHTML = ({ guv, liq, bilanz, kosten, lager, kap, nachfrage: nachfrageTab, wirkung, plan, aus, backtest, news })[tab]();
+  $('tabinhalt').innerHTML = ({ guv, liq, bilanz, kosten, lager, kap, nachfrage: nachfrageTab, wirkung, plan, aus, gen2, backtest, news })[tab]();
 }
 $('tabs').addEventListener('click', ev => { if (ev.target.dataset.tab) { tab = ev.target.dataset.tab; tabs(); } });
 
@@ -422,6 +424,37 @@ function aus() {
   ${gebot > 0 ? `<tr class="summe"><td>Euer Gebot ${fz(gebot)} € → Deckungsbeitrag über variable Kosten</td><td>${fz(gebot - varK, 0)} €</td><td>${mio(gebot - varK)} MEUR</td></tr>` : ''}
   </table>
   <p class="klein">Zum Vergleich: Großabnehmer zahlt in P${PLAN} ${fz(N.ga_preis)} €, Markt 1 rund ${fz(+F.preis)} € (minus 25 € Transport). Kapazität: In P${PLAN} sind bei der aktuellen Eingabe ${fz(Math.max(0, frei))} Stück Anlagenkapazität frei. Die ${fz(Q)} Stück haben in P${PLAN + 1} Vorrang vor Markt 1 und brauchen ${frei >= Q ? 'keine zusätzliche Anlage' : `etwa ${fz(Q - Math.max(0, frei))} Stück zusätzliche Kapazität (Typ C: ca. 20.900 Stück je Anlage bei 1,0 MEUR Instandhaltung, Kauf ${fz(N.anlagen_preis.C, 1)} MEUR; Typ A: ca. 11.000–13.000 Stück)`}, sonst fehlen sie am Markt 1. Außerdem wirkt die 35-Stunden-Woche: mehr Personal je Stück (${fz(b.v('produktivitaet'), 1)} Stück je MA). Ein Gebot nahe den variablen Kosten lohnt nur mit freier Kapazität.</p>`;
+}
+
+function gen2() {
+  const nw = stand.neuentwicklung, G = N.gen2, b = res, t2 = +F.tech2 || 0;
+  const mj = nw.mannjahre[0], proMJ = (nw.tech_ziel - nw.tech[0]) / mj;
+  const kostMA = N.gehalt.fue * (1 + F.pnk / 100 + 0.05);
+  const gen1 = { es: N.es_preise[2] / A.wa_index, bs: N.betriebsstoff, lohn: N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / 45 };
+  const gen2 = { es: G.es_preise[2] / G.es_einheiten, bs: G.betriebsstoff, lohn: N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / G.ma_prod };
+  const s1 = gen1.es + gen1.bs + gen1.lohn, s2 = gen2.es + gen2.bs + gen2.lohn;
+  return `<p>${N.gen2_text}</p>
+  <div class="warnbox"><b>Im Modell ist nur der Aufwand der Entwicklung</b> (Personal, Ökologie, Wertanalyse Gen. 2). Der Markteffekt der Einführung (Neuerungseffekt, Wegfall von Gen. 1, Verschrottung des Lagers) ist nicht berechenbar. Die Fortschrittsrechnung unten ist eine lineare Schätzung aus einer einzigen Angabe.</div>
+  <h2>Stand und Anforderung</h2>
+  <table><tr><th></th><th>Gen. 2 jetzt</th><th>Gen. 1 jetzt</th><th>nötig für Einführung</th></tr>
+  <tr><td>Technologieindex</td><td>${fz(nw.tech[0], 1)}</td><td>${fz(stand.fertigung.tech_index[0], 2)}</td><td>mind. ${fz(nw.tech_ziel, 0)} und über Gen. 1 (Gen. 1 steigt weiter)</td></tr>
+  <tr><td>Ökologieindex</td><td>${fz(nw.oeko[0], 1)}</td><td>${fz(stand.fertigung.oeko_index[0], 2)}</td><td>über Gen. 1</td></tr>
+  <tr><td>Wertanalyseindex</td><td>${fz(nw.wa[0], 2)}</td><td>${fz(stand.fertigung.wa_index[0], 2)}</td><td>über Gen. 1</td></tr></table>
+  <h2>Aufwand und Dauer (Schätzung)</h2>
+  <table><tr><th>Größe</th><th>Wert</th></tr>
+  <tr><td>Entwicklungsaufwand laut Text</td><td>${fz(mj)} Mannjahre (170–180) für 80 → ${fz(nw.tech_ziel, 0)} Punkte, also ${fz(proMJ, 3)} Punkte je Mannjahr</td></tr>
+  <tr><td>Dauer bei ${fz(t2 || 88)} F&E-Mitarbeitern zusätzlich zu den ${fz(+F.tech)} für Gen. 1</td><td>${fz(mj / (t2 || 88), 1)} Perioden → Einführung frühestens P${Math.max(nw.einfuehrung_fruehestens, PLAN + Math.ceil(mj / (t2 || 88)))}</td></tr>
+  <tr><td>Personalkosten je Periode für ${fz(t2 || 88)} MA (${fz(N.gehalt.fue)} € × ${fz(1 + F.pnk / 100 + 0.05, 2)})</td><td>${fz((t2 || 88) * kostMA / 1e6, 2)} MEUR (+ ${fz((t2 || 88) * N.einstellung / 1e6, 2)} MEUR Einstellung einmalig)</td></tr>
+  ${t2 > 0 ? `<tr class="summe"><td>Euer Formular: Technologieindex Gen. 2 am Ende P${PLAN} (Schätzung)</td><td>${fz(b.v('g2_tech'), 1)}</td></tr>` : ''}</table>
+  <h2>Gen. 1 gegenüber Gen. 2 (Variable Kosten je Stück, grob)</h2>
+  <table><tr><th></th><th>Gen. 1</th><th>Gen. 2</th></tr>
+  <tr><td>Kapazitätseinheiten je Gerät</td><td>1,0</td><td>${fz(G.kap_einheiten, 1)} (ca. +11 % Stück je Anlage)</td></tr>
+  <tr><td>Fertigung je Mitarbeiter</td><td>45</td><td>${fz(G.ma_prod)} (ohne Einarbeitungs- und Lerneffekte)</td></tr>
+  <tr><td>Einsatzstoffe je Stück (Preisstufe 50.000–69.999)</td><td>${fz(gen1.es, 0)} €</td><td>${fz(gen2.es, 0)} €</td></tr>
+  <tr><td>Betriebsstoffe</td><td>${fz(gen1.bs)} €</td><td>${fz(gen2.bs)} €</td></tr>
+  <tr><td>Fertigungslohn inkl. PNK und Pension</td><td>${fz(gen1.lohn, 0)} €</td><td>${fz(gen2.lohn, 0)} €</td></tr>
+  <tr class="summe"><td>Summe variable Kosten</td><td>${fz(s1, 0)} €</td><td>${fz(s2, 0)} € (${fz(s2 - s1, 0)} €)</td></tr></table>
+  <p class="klein">Wichtig für die Ausschreibung Easy-Lease: Wird Gen. 2 in der Lieferperiode eingeführt, muss die Ausschreibung mit Gen. 2 beliefert werden (laut Text). Wann die Neuentwicklung sinnvoll ist, hängt vor allem am Markteffekt, den das Spiel nicht vorab nennt.</p>`;
 }
 
 let _bt;

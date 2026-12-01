@@ -178,6 +178,7 @@ export function rechne(stand, N, F, A, opt = {}) {
   const ein = (k, t, u, v) => def('F_' + k, t, u, n(v), { s: 'ein', q: 'Entscheidungsformular P' + per });
   ein('preis', 'Preis Markt 1', 'EUR', F.preis); ein('werbung', 'Werbung Markt 1', 'MEUR', F.werbung); ein('vertrieb', 'Vertrieb (Endbestand)', 'MA', F.vertrieb);
   ein('ci', 'Corporate Identity', 'MEUR', F.ci); ein('tech', 'F&E Technologie (Endbestand)', 'MA', F.tech); ein('oeko', 'Ökologie', 'MEUR', F.oeko); ein('wa', 'Wertanalyse', 'MEUR', F.wa);
+  ein('tech2', 'F&E Technologie Gen. 2 (zusätzliche MA)', 'MA', F.tech2); ein('oeko2', 'Ökologie Gen. 2', 'MEUR', F.oeko2); ein('wa2', 'Wertanalyse Gen. 2', 'MEUR', F.wa2);
   ein('ga', 'Großabnehmer', 'Stück', F.ga); ein('einkauf', 'Einkauf Einsatzstoffe', 'Einheiten', F.einkauf); ein('fertigung', 'Fertigungsmenge', 'Stück', F.fertigung);
   ein('umwelt', 'Investition Umweltanlagen', 'MEUR', F.umwelt); ein('po', 'Prozessoptimierung', 'MEUR', F.po); ein('pers_fe', 'Einstellungen/Entlassungen Fertigung', 'MA', F.pers_fe);
   ein('training', 'Training je Mitarbeiter', 'EUR', F.training); ein('pnk', 'Personalnebenkosten', '%', F.pnk); ein('kurz', 'Kurzfristiger Kredit', 'MEUR', F.kurz);
@@ -334,7 +335,7 @@ export function rechne(stand, N, F, A, opt = {}) {
       ziel = rnd(anf * interp(umsatz, t) / interp(uVp, t)); sZiel = 'kalib'; dZiel = ['umsatz'];
       fZiel = `${fz(anf)} × Kurve(${fz(umsatz, 1)} MEUR) / Kurve(${fz(uVp, 1)} MEUR) = ${fz(anf)} × ${fz(interp(umsatz, t), 1)} / ${fz(interp(uVp, t), 1)}`;
     } else if (j === 'fe') { ziel = endFe; fZiel = 'siehe Fertigungspersonal'; dZiel = ['fe_end']; sZiel = 'kalib'; }
-    else { ziel = n(j === 'fue' ? F.tech : F.vertrieb); fZiel = 'Endbestand laut Formular'; dZiel = [j === 'fue' ? 'F_tech' : 'F_vertrieb']; }
+    else { ziel = j === 'fue' ? n(F.tech) + n(F.tech2) : n(F.vertrieb); fZiel = j === 'fue' && n(F.tech2) ? `${fz(n(F.tech))} (Gen. 1) + ${fz(n(F.tech2))} (Gen. 2) laut Formular` : 'Endbestand laut Formular'; dZiel = j === 'fue' ? ['F_tech', 'F_tech2'] : ['F_vertrieb']; }
     const einst = j === 'fe' ? Math.max(0, pfe) : Math.max(0, ziel - (anf - fl));
     const entl = j === 'fe' ? Math.max(0, -pfe) : Math.max(0, (anf - fl) - ziel);
     const geh = n(N.gehalt[j]);
@@ -386,8 +387,14 @@ export function rechne(stand, N, F, A, opt = {}) {
   def('k_lager', 'Lagerkosten', 'MEUR', lkEs + lkFe, { s: 'kalib', d: ['es_end', 'fe_lager_end'], q: 'Handbuch S. 17 (auf den Endbestand; Probe P1: 5.294 × 50 € = 0,26)',
     f: `${fz(esEnd)} × 50 € + ${fz(feEnd)} × 100 €` });
   const kWerb = def('k_werb', 'Werbung/Marktforschung/CI', 'MEUR', n(F.werbung) + n(F.ci) + (F.mafo ? r('mafo') : 0), { d: ['F_werbung', 'F_ci', 'F_mafo'], f: `${fz(n(F.werbung), 2)} + ${fz(n(F.ci), 2)} + ${F.mafo ? '0,10' : '0'}` });
-  def('k_fue', 'Sonstige Kosten F&E', 'MEUR', n(F.oeko) + n(F.wa), { d: ['F_oeko', 'F_wa'], f: `Ökologie ${fz(n(F.oeko), 2)} + Wertanalyse ${fz(n(F.wa), 2)}` });
+  def('k_fue', 'Sonstige Kosten F&E', 'MEUR', n(F.oeko) + n(F.wa) + n(F.oeko2) + n(F.wa2), { d: ['F_oeko', 'F_wa', 'F_oeko2', 'F_wa2'], f: `Ökologie ${fz(n(F.oeko), 2)} + Wertanalyse ${fz(n(F.wa), 2)}` + (n(F.oeko2) + n(F.wa2) ? ` + Gen. 2: Ökologie ${fz(n(F.oeko2), 2)} + Wertanalyse ${fz(n(F.wa2), 2)}` : '') });
   const kTr = def('k_transp', 'Transportkosten', 'MEUR', absatz * r('transport') / 1e6, { d: ['absatz'], q: R.transport[1], f: `${fz(absatz)} × 25 € (Großabnehmer frei)` });
+  const nw = stand.neuentwicklung;
+  if (nw) {
+    const proMJ = (nw.tech_ziel - nw.tech[0]) / nw.mannjahre[0];
+    def('g2_tech', 'Technologieindex Gen. 2 am Periodenende (Schätzung)', 'Index', Math.min(nw.tech_ziel, nw.tech[0] + proMJ * n(F.tech2)), { s: 'schaetz', d: ['F_tech2'],
+      f: `${fz(nw.tech[0], 1)} + ${fz(proMJ, 3)} Punkte/Mannjahr × ${fz(n(F.tech2))} MA`, q: nw.q, n: 'Ökologie- und Wertanalyseindex von Gen. 2 (derzeit ' + fz(nw.oeko[0]) + ' / ' + fz(nw.wa[0], 2) + ') lassen sich nicht beziffern: Wirkung der Ausgaben unbekannt.' });
+  }
   const sonst = def('g_sonst', 'Sonstiger Aufwand', 'MEUR', ['k_fix', 'k_ih', 'k_po', 'k_umw', 'k_nach', 'k_lager', 'k_werb', 'k_fue', 'k_transp', 'k_schicht', 'k_verkverl'].reduce((s, k) => s + V(k), 0),
     { d: ['k_fix', 'k_ih', 'k_po', 'k_umw', 'k_nach', 'k_lager', 'k_werb', 'k_fue', 'k_transp', 'k_schicht', 'k_verkverl'], f: 'Summe der Positionen' });
   const mat = def('g_mat', 'Materialaufwand', 'MEUR', kEs + kBs, { d: ['k_es', 'k_bs'], f: `${fz(kEs, 2)} + ${fz(kBs, 2)}` });
