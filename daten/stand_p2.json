@@ -1,0 +1,360 @@
+{
+ "titel": "Stand Ende Periode 2 (Ausgangslage für die Planung von Periode 3)",
+ "periode": 2,
+ "quelle": "Sammelbericht Periode 2, Unternehmen 1",
+ "bilanz": {
+  "kasse": [
+   2.46,
+   "TNB15 Bilanz: Kassenbestand"
+  ],
+  "forderungen": [
+   27.72,
+   "TNB15 Bilanz: Forderungen aus L&L (fließen in P3 zu)"
+  ],
+  "wertpapiere": [
+   0,
+   "TNB15 Bilanz: Wertpapiere"
+  ],
+  "kredit_kurz": [
+   7.0,
+   "TNB15 Bilanz: Verbindlichkeiten Restlaufzeit unter 1 Periode (werden in P3 automatisch getilgt)"
+  ],
+  "ueberziehung": [
+   0,
+   "TNB15 Bilanz: Überziehungskredit"
+  ],
+  "kredit_lang": [
+   0,
+   "TNB15 Bilanz: Verbindlichkeiten Restlaufzeit über 10 Perioden"
+  ],
+  "zins_lang": [
+   0,
+   "kein langfristiger Kredit vorhanden"
+  ],
+  "pensionen": [
+   18.0,
+   "TNB15 Bilanz: Pensionsrückstellungen"
+  ],
+  "gez_kapital": [
+   15.0,
+   "TNB15 Bilanz"
+  ],
+  "kapitalruecklage": [
+   2.5,
+   "TNB15 Bilanz"
+  ],
+  "gewinnruecklage": [
+   7.5,
+   "TNB15 Bilanz"
+  ],
+  "gewinnvortrag": [
+   24.15,
+   "TNB11 Ergebnisverwendung: Gewinnvortrag nach PÜ P2 (= max. Dividende in P3)"
+  ],
+  "eigenkapital": [
+   49.15,
+   "TNB15 Bilanz: Eigenkapital"
+  ],
+  "grundstuecke": [
+   7.25,
+   "TNB15 Bilanz: Grundstücke und Bauten"
+  ],
+  "maschinen": [
+   30.6,
+   "TNB15 Bilanz: Maschinen und Betriebsausstattung (Anlagen 27,00 + Umwelttechnik 3,60)"
+  ],
+  "verlustvortrag": [
+   0,
+   "kein steuerlicher Verlustvortrag (bisher nur Gewinne)"
+  ]
+ },
+ "lager": {
+  "es_menge": [
+   12986,
+   "TNB05: Lagerendbestand Einsatzstoffe"
+  ],
+  "es_wert": [
+   6.12,
+   "TNB05: Lagerendbestand Einsatzstoffe (471,51 EUR/Stück)"
+  ],
+  "fe_menge": [
+   0,
+   "TNB05: Lagerendbestand Fertigprodukte"
+  ],
+  "fe_wert": [
+   0,
+   "TNB05: Lagerendbestand Fertigprodukte"
+  ]
+ },
+ "personal": {
+  "ek": [
+   22,
+   "TNB06: Personalendbestand Einkauf"
+  ],
+  "vw": [
+   214,
+   "TNB06: Personalendbestand Verwaltung"
+  ],
+  "fe": [
+   979,
+   "TNB06: Personalendbestand Fertigung"
+  ],
+  "fue": [
+   35,
+   "TNB06: Personalendbestand F&E"
+  ],
+  "vt": [
+   100,
+   "TNB06: Personalendbestand Vertrieb"
+  ]
+ },
+ "fluktuation": {
+  "hinweis": "Abgänge durch Fluktuation in P2 und Anfangsbestand P2 (TNB06)",
+  "ek": [
+   1,
+   20
+  ],
+  "vw": [
+   9,
+   214
+  ],
+  "fe": [
+   45,
+   874
+  ],
+  "fue": [
+   1,
+   35
+  ],
+  "vt": [
+   9,
+   100
+  ]
+ },
+ "fertigung": {
+  "fehlzeiten": [
+   34,
+   979,
+   "TNB03: Fehlzeiten 34 bei Personalbestand 979"
+  ],
+  "nacharbeit": [
+   1.75,
+   44000,
+   "TNB07: Nacharbeit/Ausschuss 1,75 MEUR bei 44.000 Stück"
+  ],
+  "nacharbeit_vp": [
+   1.4,
+   40500,
+   "P1: 1,40 MEUR bei 40.500 Stück"
+  ],
+  "motivationsindex": [
+   1.025,
+   "TNB03: Motivationsindex P2 (Motivation 57,75)"
+  ],
+  "produktivitaet": [
+   49.77,
+   "TNB03: Fertigungskapazität pro Mitarbeiter P2"
+  ],
+  "kum_fertigung": [
+   124500,
+   "40.000 (P0) + 40.500 (P1) + 44.000 (P2)"
+  ],
+  "po_budget": [
+   0,
+   "TNB03: Prozessoptimierung P2"
+  ],
+  "training": [
+   1000,
+   "TNB03: Trainingsausgaben pro Mitarbeiter P2"
+  ],
+  "umwelt_kum": [
+   4.5,
+   "TNB03: kumulierte Investitionen in Umweltanlagen"
+  ],
+  "wa_index": [
+   1.04,
+   "TNB04: Wertanalyseindex P2"
+  ],
+  "wa_index_vp": [
+   1.02,
+   "P1: Wertanalyseindex"
+  ],
+  "tech_index": [
+   104.9,
+   "TNB04: Technologieindex P2"
+  ],
+  "oeko_index": [
+   108.79,
+   "TNB04: Ökologieindex P2"
+  ]
+ },
+ "anlagen": [
+  {
+   "typ": "A",
+   "nr": 3,
+   "bp": -6,
+   "bw": 20.0,
+   "rlz": 1,
+   "afa": 2.0,
+   "rbw": 2.0,
+   "fix": 0.5,
+   "norm": 11500,
+   "umw": 95,
+   "q": "TNB03 Fertigungsanlagen P2, Typ A Nr. 3"
+  },
+  {
+   "typ": "A",
+   "nr": 4,
+   "bp": -5,
+   "bw": 20.0,
+   "rlz": 2,
+   "afa": 2.0,
+   "rbw": 4.0,
+   "fix": 0.25,
+   "norm": 13500,
+   "umw": 98,
+   "q": "TNB03 Fertigungsanlagen P2, Typ A Nr. 4"
+  },
+  {
+   "typ": "C",
+   "nr": 5,
+   "bp": 2,
+   "bw": 22.5,
+   "rlz": 14,
+   "afa": 1.5,
+   "rbw": 21.0,
+   "fix": 2.5,
+   "norm": 22000,
+   "umw": 110,
+   "q": "TNB03 Fertigungsanlagen P2, Typ C Nr. 5 (Kauf P2 zum Sonderpreis 22,5)"
+  }
+ ],
+ "rationalisierung": {
+  "A": 1.0,
+  "B": 1.0,
+  "C": 1.0
+ },
+ "umsatz": [
+  138.6,
+  "TNB11: Umsatzerlöse P2 (Basis für Personalbedarf Einkauf/Verwaltung)"
+ ],
+ "rating": [
+  "A",
+  "TNB17: Kreditrating P2 → bestimmt die Zinsänderung in P3"
+ ],
+ "vorperiode": {
+  "preis": 3150,
+  "werbung": 5.0,
+  "vertrieb": 100,
+  "ci": 2.0,
+  "absatz": 44000,
+  "potentiell": 44098
+ },
+ "markt": {
+  "quelle": "TNB02 Marktforschungsbericht P2",
+  "firmen": [
+   "U1",
+   "U2",
+   "U3",
+   "U4",
+   "U5",
+   "U6"
+  ],
+  "preis": [
+   3150,
+   3150,
+   3149,
+   3200,
+   3150,
+   3150
+  ],
+  "technologie": [
+   104.9,
+   104.9,
+   105.6,
+   106.47,
+   105.74,
+   105.95
+  ],
+  "oekologie": [
+   108.79,
+   108.79,
+   109.76,
+   109.76,
+   110.74,
+   109.76
+  ],
+  "werbung": [
+   5.0,
+   7.0,
+   7.0,
+   7.5,
+   8.0,
+   7.5
+  ],
+  "vertrieb": [
+   100,
+   120,
+   110,
+   115,
+   130,
+   110
+  ],
+  "zufriedenheit": [
+   84.32,
+   69.81,
+   74.16,
+   83.08,
+   86.32,
+   83.24
+  ],
+  "bekanntheit": [
+   57.69,
+   62.32,
+   62.05,
+   61.61,
+   63.07,
+   61.34
+  ],
+  "potentiell": [
+   44098,
+   46394,
+   46028,
+   47564,
+   51867,
+   49135
+  ],
+  "tatsaechlich": [
+   44000,
+   47113,
+   46742,
+   47000,
+   52671,
+   47000
+  ],
+  "ungedeckt": [
+   98,
+   0,
+   0,
+   564,
+   0,
+   2135
+  ],
+  "grossabnehmer": [
+   0,
+   0,
+   0,
+   5500,
+   8000,
+   5872
+  ],
+  "ausschreibung_gebote": [
+   0,
+   3036,
+   2950,
+   0,
+   1890,
+   0
+  ]
+ }
+}

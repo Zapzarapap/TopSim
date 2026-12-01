@@ -54,7 +54,8 @@ export const TAB = {
 
 // Aus mehreren Berichten abgeleitete Zusammenhänge (nicht im Handbuch beziffert)
 export const KAL = {
-  einarb: { schwelle: 0.0586, steigung: 0.466, q: 'P0: 5,86 % neue MA → Index 1,000; P1: 8,22 % → 0,989. Darüber linear fortgeschrieben (2 Datenpunkte).' },
+  lern: { basis: 40000, exp: 0.02, q: 'Produktivitätsindex II: P1 (40.000 kum.) 1,000; P2 (80.500 kum.) 1,014 → (kum / 40.000)^0,02, nur 2 Datenpunkte' },
+  einarb: { schwelle: 0.0586, k: 0.256, exp: 0.84, q: 'P0: 5,86 % neue MA → Index 1,000; P1: 8,22 % → 0,989; P2: 17,16 % → 0,959. Potenzkurve durch diese 3 Punkte: 1 − 0,256 × (Anteil − 5,86 %)^0,84. Darüber hinaus extrapoliert.' },
   umwelt: { a: 1.3128, b: 0.737, q: 'Verbesserung = 1,313 × (kumulierte Umweltinvestition)^0,737. Exakt durch P0 (1,5 MEUR → 1,77 Punkte) und P1 (3,0 MEUR → 2,95 Punkte), also abnehmender Nutzen.' },
   pq_ocf: { k: 2.4, q: 'TNB17 P1: 12,48 MEUR Abweichung → 70,09 Punkte, also etwa 2,4 Punkte Abzug je MEUR (1 Datenpunkt)' },
 };
@@ -131,9 +132,9 @@ export function standardAnnahmen(stand, N) {
     spillover: 0,
     fluk_ek: fl.ek[0] / fl.ek[1], fluk_vw: fl.vw[0] / fl.vw[1], fluk_fe: fl.fe[0] / fl.fe[1], fluk_fue: fl.fue[0] / fl.fue[1], fluk_vt: fl.vt[0] / fl.vt[1],
     fehl: ft.fehlzeiten[0] / ft.fehlzeiten[1],
-    motiv: W(ft.motivationsindex), quali: 1.0, lern: 1.0,
+    motiv: W(ft.motivationsindex), quali: 1.0, lern: ft.kum_fertigung ? +Math.pow(Math.max(1, W(ft.kum_fertigung) / KAL.lern.basis), KAL.lern.exp).toFixed(3) : 1.0,
     wa_index: +(wa + Math.max(0, wa - waVp)).toFixed(3),
-    nacharbeit: +(nach * Math.sqrt(Math.max(1, nach / nachVp))).toFixed(2),
+    nacharbeit: +(nach * Math.max(1, nach / nachVp)).toFixed(2),
   };
 }
 
@@ -142,7 +143,7 @@ export const ANNAHMEN = {
   wachstum: ['Marktwachstum Basis', '%', 'regel', 'Wirtschaftsnachrichten'],
   wachstum_pess: ['Marktwachstum pessimistisch', '%', 'regel', 'Wirtschaftsnachrichten (untere Grenze)'],
   wachstum_opt: ['Marktwachstum optimistisch', '%', 'regel', 'Wirtschaftsnachrichten (obere Grenze)'],
-  konk_preis: ['Ø-Preis der 5 Konkurrenten in P2', 'EUR', 'schaetz', 'Schätzung: Ø P1 der Konkurrenz (3.088 €) + 2 % „normaler Preisanstieg“ (Lebenshaltungskosten +2 %). Nicht vorhersehbar!'],
+  konk_preis: ['Ø-Preis der 5 Konkurrenten in der Planperiode', 'EUR', 'schaetz', 'Schätzung: Ø der Konkurrenz in der Vorperiode + 2 % „normaler Preisanstieg“ (Lebenshaltungskosten +2 %). Nicht vorhersehbar!'],
   konk_preis_spanne: ['Spanne Konkurrenzpreis für die Szenarien ±', '%', 'schaetz', 'pessimistisch: Konkurrenz erhöht weniger, optimistisch: mehr'],
   konk_werbung: ['Ø-Werbung der Konkurrenz', 'MEUR', 'schaetz', 'Annahme: wie P1 (TNB02)'],
   konk_vertrieb: ['Ø-Vertriebsmitarbeiter der Konkurrenz', 'Anzahl', 'schaetz', 'Annahme: wie P1 (TNB02)'],
@@ -196,26 +197,26 @@ export function rechne(stand, N, F, A, opt = {}) {
   const einsetzbar = def('fe_einsetzbar', 'Einsetzbares Personal', 'MA', endFe - fehl, { d: ['fe_end', 'fe_fehl'], f: `${fz(endFe)} − ${fz(fehl)}`, q: 'TNB03: Personalbestand − Fehlzeiten' });
   const neuQ = anfFe === 0 ? 0 : Math.max(0, pfe) / anfFe;
   def('fe_neuquote', 'Anteil neuer Mitarbeiter', '%', neuQ * 100, { d: ['F_pers_fe', 'fe_anf'], f: `${fz(Math.max(0, pfe))} / ${fz(anfFe)} = ${fp(neuQ, 2)}`, q: 'TNB03: Neue Mitarbeiter in % des Anfangsbestands' });
-  const einarb = def('idx_einarb', 'Einarbeitungsindex', 'Index', 1 - KAL.einarb.steigung * Math.max(0, neuQ - KAL.einarb.schwelle), { s: 'kalib', d: ['fe_neuquote'],
-    f: `1 − ${fz(KAL.einarb.steigung, 3)} × max(0; ${fp(neuQ, 2)} − ${fp(KAL.einarb.schwelle, 2)})`, q: KAL.einarb.q });
+  const einarb = def('idx_einarb', 'Einarbeitungsindex', 'Index', 1 - KAL.einarb.k * Math.pow(Math.max(0, neuQ - KAL.einarb.schwelle), KAL.einarb.exp), { s: 'kalib', d: ['fe_neuquote'],
+    f: `1 − ${fz(KAL.einarb.k, 3)} × max(0; ${fp(neuQ, 2)} − ${fp(KAL.einarb.schwelle, 2)})^${fz(KAL.einarb.exp, 2)}`, q: KAL.einarb.q });
   const [poRef, poIdx] = r('po_ref');
   const poi = def('idx_po', 'Prozessoptimierungsindex', 'Index', 1 + poIdx * Math.min(n(F.po), poRef) / poRef + 0.5 * poIdx * Math.max(0, n(F.po) - poRef) / poRef, { s: n(F.po) > 0 ? 'schaetz' : 'regel', d: ['F_po'],
     f: `1 + 0,04 × ${fz(n(F.po), 2)} / 2,5${n(F.po) > poRef ? ' (über 2,5 MEUR halbe Wirkung angenommen)' : ''}`, q: R.po_ref[1], n: 'Ob der Index nur in der Periode der Ausgabe wirkt oder dauerhaft bleibt, ist nicht bekannt. Prozessoptimierung erhöht laut Handbuch auch die Fehlzeiten (nicht eingerechnet).' });
-  const prod = def('produktivitaet', 'Produktivität je Mitarbeiter', 'Stück/MA', r('grundprod') * poi * einarb * n(A.quali) * n(A.motiv) * n(A.lern),
+  const prod = def('produktivitaet', 'Produktivität je Mitarbeiter', 'Stück/MA', (N.grundprod || r('grundprod')) * poi * einarb * n(A.quali) * n(A.motiv) * n(A.lern),
     { s: 'kalib', d: ['idx_po', 'idx_einarb', 'A_quali', 'A_motiv', 'A_lern'], q: 'Handbuch S. 29: Grundproduktivität × Produktivitätsindex I (PO × Einarbeitung × Qualifizierung × Motivation) × Index II',
-      f: `50 × ${fz(poi, 3)} × ${fz(einarb, 3)} × ${fz(n(A.quali), 3)} × ${fz(n(A.motiv), 3)} × ${fz(n(A.lern), 3)}`, n: 'Probe P1: 50 × 1 × 0,989 × 1 × 1,013 × 1 = 50,09 = TNB03.' });
+      f: `${fz(N.grundprod || r('grundprod'))} × ${fz(poi, 3)} × ${fz(einarb, 3)} × ${fz(n(A.quali), 3)} × ${fz(n(A.motiv), 3)} × ${fz(n(A.lern), 3)}`, n: 'Probe P1: 50 × 1 × 0,989 × 1 × 1,013 × 1 = 50,09 = TNB03.' + (N.grundprod && N.grundprod !== r('grundprod') ? ' Ab P3: 35-Stunden-Woche → Grundproduktivität ' + N.grundprod + ' statt 50 (Wirtschaftsnachrichten).' : '') });
   const kapPers = def('kap_pers', 'Personalkapazität (ohne Überstunden)', 'Stück', einsetzbar * prod, { s: 'kalib', d: ['fe_einsetzbar', 'produktivitaet'], f: `${fz(einsetzbar)} × ${fz(prod, 2)}` });
 
   // =========================== ANLAGEN ===========================
   const RA = r('anl');
   const anlagen = [];
-  let nrMax = { A: 0, B: 0, C: 0 };
-  stand.anlagen.forEach(a => { nrMax[a.typ] = Math.max(nrMax[a.typ], a.nr); });
+  let nrGlob = 0;   // Anlagen werden typübergreifend durchnummeriert (P2: Typ A Nr. 3/4, Typ C Nr. 5)
+  stand.anlagen.forEach(a => { nrGlob = Math.max(nrGlob, a.nr); });
   const desinv = new Set((F.desinv || []).map(String));
   stand.anlagen.forEach(a => anlagen.push({ ...a, neu: false, weg: desinv.has(a.typ + a.nr) }));
   ['A', 'B', 'C'].forEach(t => { for (let i = 0; i < n((F.inv || {})[t]); i++) {
     const preis = n(N.anlagen_preis[t]);
-    anlagen.push({ typ: t, nr: ++nrMax[t], bp: per, bw: preis, rlz: RA[t].nd, afa: preis / RA[t].nd, rbw: preis, fix: RA[t].fix, norm: RA[t].kap, umw: RA[t].umw, neu: true, weg: false, q: 'Neukauf P' + per + ': ' + R.anl[1] + (t === 'C' && preis !== 30 ? ' (Sonderpreis laut Wirtschaftsnachrichten)' : '') });
+    anlagen.push({ typ: t, nr: ++nrGlob, bp: per, bw: preis, rlz: RA[t].nd, afa: preis / RA[t].nd, rbw: preis, fix: RA[t].fix, norm: RA[t].kap, umw: RA[t].umw, neu: true, weg: false, q: 'Neukauf P' + per + ': ' + R.anl[1] + (t === 'C' && preis !== 30 ? ' (Sonderpreis laut Wirtschaftsnachrichten)' : '') });
   } });
   let kapAnl = 0, afaAnl = 0, fix = 0, ihK = 0, rest = 0, aoAfa = 0, invAnl = 0, umwSum = 0, nAkt = 0, rbwEnd = 0;
   const kapD = [];
@@ -345,7 +346,8 @@ export function rechne(stand, N, F, A, opt = {}) {
     const ot = j === 'fe' ? otMa * geh * (1 + r('ue_zuschlag')) / 1e6 : 0;
     const eek = (einst * n(N.einstellung) + entl * n(N.entlassung)) / 1e6;
     const quote = anf === 0 ? 0 : entl / anf;
-    const sp = quote > r('sp_schwelle') ? Math.max(0, entl - Math.floor(anf * r('sp_schwelle'))) * stufe(quote, TAB.sp) / 1e6 : 0;
+    const spErst = N.sp_ab_erster && j === 'fe';
+    const sp = spErst ? entl * stufe(Math.max(quote, r('sp_schwelle') + 1e-9), TAB.sp) / 1e6 : quote > r('sp_schwelle') ? Math.max(0, entl - Math.floor(anf * r('sp_schwelle'))) * stufe(quote, TAB.sp) / 1e6 : 0;
     const tr = j === 'fe' ? ziel * n(F.training) / 1e6 : 0;
     const pnk = lohn * n(F.pnk) / 100, pens = lohn * r('pension');
     PZ[j] = { anf, fl, ziel, einst, entl, geh, lohn, ot, eek, sp, tr, pnk, pens, sum: lohn + ot + eek + sp + tr + pnk + pens };
@@ -358,17 +360,18 @@ export function rechne(stand, N, F, A, opt = {}) {
   const kEek = def('k_eek', 'Einstellungen/Entlassungen/Training', 'MEUR', S('eek') + S('tr'), { d: ab.map(([j]) => `p_${j}_bew`).concat(['F_training']),
     q: `Einstellung ${fe(n(N.einstellung))} (${N.quelle}), Entlassung ${fe(n(N.entlassung))} (Handbuch S. 26), Training × Endbestand Fertigung`,
     f: `${fz(S('einst'))} Einst. × ${fz(n(N.einstellung))} € + ${fz(S('entl'))} Entl. × ${fz(n(N.entlassung))} € + ${fz(PZ.fe.ziel)} × ${fz(n(F.training))} € Training` });
-  const kSp = def('k_sozial', 'Sozialplan', 'MEUR', S('sp'), { d: ab.map(([j]) => `p_${j}_bew`), q: TAB.sp.q, f: S('sp') > 0 ? 'Entlassungen über 10 % des Anfangsbestands' : 'keine Entlassungen über 10 % → 0' });
+  const kSp = def('k_sozial', 'Sozialplan', 'MEUR', S('sp'), { d: ab.map(([j]) => `p_${j}_bew`), q: TAB.sp.q, f: S('sp') > 0 ? (N.sp_ab_erster ? 'Entlassungen in der Fertigung: ab der ersten Entlassung (Wirtschaftsnachricht), mind. 15.000 € je Entlassung angenommen' : 'Entlassungen über 10 % des Anfangsbestands') : (N.sp_ab_erster ? 'keine Entlassungen in der Fertigung → 0' : 'keine Entlassungen über 10 % → 0') });
   const kPnk = def('k_pnk', 'Personalnebenkosten', 'MEUR', S('pnk'), { d: ['k_lohn', 'F_pnk'], f: `${fz(S('lohn'), 2)} × ${fz(n(F.pnk))} %`, q: 'Handbuch S. 26', n: n(F.pnk) < r('pnk_min') ? 'Unter dem gesetzlichen Minimum von 37 %!' : 'Höhere PNK senken Fluktuation, Fehlzeiten und Nacharbeit (nicht beziffert).' });
   const kPens = def('k_pens', 'Pensionsrückstellungen', 'MEUR', S('pens'), { d: ['k_lohn'], f: `${fz(S('lohn'), 2)} × 5 %`, q: R.pension[1] });
   const pers = def('g_pers', 'Personalaufwand', 'MEUR', kLohn + kEek + kSp + kPnk + kPens, { d: ['k_lohn', 'k_eek', 'k_sozial', 'k_pnk', 'k_pens'], f: [kLohn, kEek, kSp, kPnk, kPens].map(x => fz(x, 2)).join(' + ') });
 
   // =========================== SONSTIGE KOSTEN ===========================
   def('k_afa_geb', 'Abschreibung Gebäude', 'MEUR', r('afa_geb'), { q: R.afa_geb[1], f: '0,25 je Periode' });
-  def('k_afa_anl', 'Abschreibung Fertigungsanlagen', 'MEUR', afaAnl + aoAfa, { d: kapD.concat(['F_inv']), q: 'Handbuch S. 19/21: linear; Verkauf: Restbuchwert − Resterlös als Abschreibung',
-    f: anlagen.filter(a => !a.weg).map(a => `${a.typ}${a.nr} ${fz(a.afaP, 2)}`).join(' + ') + (aoAfa > 0 ? ` + Verkaufsverlust ${fz(aoAfa, 2)}` : ''),
+  def('k_afa_anl', 'Abschreibung Fertigungsanlagen', 'MEUR', afaAnl, { d: kapD.concat(['F_inv']), q: 'Handbuch S. 19/21: lineare Abschreibung der laufenden Anlagen',
+    f: anlagen.filter(a => !a.weg).map(a => `${a.typ}${a.nr} ${fz(a.afaP, 2)}`).join(' + '),
     n: 'Vollständig abgeschriebene Anlagen haben keine AfA mehr, produzieren aber weiter (Handbuch S. 19).' });
   def('F_inv', 'Anlagenkäufe', '', invAnl, { s: 'ein', f: ['A', 'B', 'C'].map(t => `${t}: ${n((F.inv || {})[t])}`).join(', ') });
+  def('k_verkverl', 'Verlust aus Anlagenverkauf', 'MEUR', aoAfa, { d: kapD, q: 'Handbuch S. 21; TNB11 P2: Restbuchwert − Resterlös steht in der GuV unter Sonstigem Aufwand (in TNB07/Herstellkosten als Abschreibung)', f: aoAfa > 0 ? anlagen.filter(a => a.weg).map(a => `${a.typ}${a.nr}: ${fz(a.rbw, 2)} Restbuchwert − ${fz(a.resterloes, 2)} Erlös`).join(' + ') : 'kein Verkauf' });
   def('k_afa_umw', 'Abschreibung Umwelttechnik', 'MEUR', umwKum / r('nd_umwelt'), { d: ['umw_kum'], q: R.nd_umwelt[1], f: `${fz(umwKum, 2)} / 10`, n: 'Probe P1: 3,0 / 10 = 0,30 = TNB07.' });
   def('k_fix', 'Sonstige fixe Kosten Anlagen', 'MEUR', fix, { d: kapD, q: 'TNB03 bzw. Handbuch S. 20', f: anlagen.filter(a => !a.weg).map(a => `${a.typ}${a.nr} ${fz(a.fix, 2)}`).join(' + ') });
   const ratB = ['A', 'B', 'C'].reduce((s, t) => s + n((F.rat || {})[t]), 0);
@@ -385,8 +388,8 @@ export function rechne(stand, N, F, A, opt = {}) {
   const kWerb = def('k_werb', 'Werbung/Marktforschung/CI', 'MEUR', n(F.werbung) + n(F.ci) + (F.mafo ? r('mafo') : 0), { d: ['F_werbung', 'F_ci', 'F_mafo'], f: `${fz(n(F.werbung), 2)} + ${fz(n(F.ci), 2)} + ${F.mafo ? '0,10' : '0'}` });
   def('k_fue', 'Sonstige Kosten F&E', 'MEUR', n(F.oeko) + n(F.wa), { d: ['F_oeko', 'F_wa'], f: `Ökologie ${fz(n(F.oeko), 2)} + Wertanalyse ${fz(n(F.wa), 2)}` });
   const kTr = def('k_transp', 'Transportkosten', 'MEUR', absatz * r('transport') / 1e6, { d: ['absatz'], q: R.transport[1], f: `${fz(absatz)} × 25 € (Großabnehmer frei)` });
-  const sonst = def('g_sonst', 'Sonstiger Aufwand', 'MEUR', ['k_fix', 'k_ih', 'k_po', 'k_umw', 'k_nach', 'k_lager', 'k_werb', 'k_fue', 'k_transp', 'k_schicht'].reduce((s, k) => s + V(k), 0),
-    { d: ['k_fix', 'k_ih', 'k_po', 'k_umw', 'k_nach', 'k_lager', 'k_werb', 'k_fue', 'k_transp', 'k_schicht'], f: 'Summe der Positionen' });
+  const sonst = def('g_sonst', 'Sonstiger Aufwand', 'MEUR', ['k_fix', 'k_ih', 'k_po', 'k_umw', 'k_nach', 'k_lager', 'k_werb', 'k_fue', 'k_transp', 'k_schicht', 'k_verkverl'].reduce((s, k) => s + V(k), 0),
+    { d: ['k_fix', 'k_ih', 'k_po', 'k_umw', 'k_nach', 'k_lager', 'k_werb', 'k_fue', 'k_transp', 'k_schicht', 'k_verkverl'], f: 'Summe der Positionen' });
   const mat = def('g_mat', 'Materialaufwand', 'MEUR', kEs + kBs, { d: ['k_es', 'k_bs'], f: `${fz(kEs, 2)} + ${fz(kBs, 2)}` });
   const afa = def('g_afa', 'Abschreibungen', 'MEUR', V('k_afa_geb') + V('k_afa_anl') + V('k_afa_umw'), { d: ['k_afa_geb', 'k_afa_anl', 'k_afa_umw'], f: `${fz(V('k_afa_geb'), 2)} + ${fz(V('k_afa_anl'), 2)} + ${fz(V('k_afa_umw'), 2)}` });
 
@@ -427,7 +430,7 @@ export function rechne(stand, N, F, A, opt = {}) {
   const tilg = W(B.kredit_kurz) + W(B.ueberziehung);
   const invUmw = n(F.umwelt);
   const divMax = Math.max(0, W(B.gewinnvortrag)), div = Math.min(n(F.div), divMax);
-  const azOhne = azMat + azPers + sonst + tilg + zins + invAnl + n(F.wp) + invUmw + div;
+  const azOhne = azMat + azPers + (sonst - aoAfa) + tilg + zins + invAnl + n(F.wp) + invUmw + div;
   const gvst0 = be + wpE - zins;
   const vv = W(B.verlustvortrag);
   const steuerVon = x => Math.max(0, x - vv) * r('steuer');
@@ -449,7 +452,7 @@ export function rechne(stand, N, F, A, opt = {}) {
   const ezSum = def('ez_sum', 'Summe Einzahlungen', 'MEUR', ezOhne + ue, { d: ['ez_akt', 'ez_vp', 'wp_ertrag', 'ez_desinv', 'ez_kredit', 'ueberz'], f: 'Summe' });
   def('az_mat', 'Auszahlungen Material', 'MEUR', azMat, { d: ['es_zugang', 'es_nachl_wert', 'k_bs'], q: 'Lieferant: 100 % sofort (TNB12)', f: `${fz(esZug, 2)} + ${fz(nachlW, 2)} + ${fz(kBs, 2)}` });
   def('az_pers', 'Auszahlungen Personal (ohne Pensionen)', 'MEUR', azPers, { d: ['g_pers', 'k_pens'], f: `${fz(pers, 2)} − ${fz(kPens, 2)}`, q: 'Pensionsrückstellungen fließen nicht ab' });
-  def('az_sonst', 'Sonstige Aufwendungen', 'MEUR', sonst, { d: ['g_sonst'], f: 'wie GuV' });
+  def('az_sonst', 'Sonstige Aufwendungen', 'MEUR', sonst - aoAfa, { d: ['g_sonst', 'k_verkverl'], f: aoAfa > 0 ? `${fz(sonst, 2)} (GuV) − ${fz(aoAfa, 2)} Verlust aus Anlagenverkauf (nicht zahlungswirksam)` : 'wie GuV', q: 'TNB12 P2: 21,35 = 22,55 − 1,20' });
   def('az_tilg', 'Tilgung kurzfristiger Kredit + Überziehung Vorperiode', 'MEUR', tilg, { s: 'ist', q: 'Handbuch S. 30–31: automatisch in der Folgeperiode zurückgezahlt; ' + Q(B.kredit_kurz), f: `${fz(W(B.kredit_kurz), 2)} + ${fz(W(B.ueberziehung), 2)}` });
   def('az_inv', 'Kauf Anlagen + Umweltanlagen', 'MEUR', invAnl + invUmw, { d: ['F_inv', 'F_umwelt'], f: `${fz(invAnl, 2)} + ${fz(invUmw, 2)}` });
   def('az_div', 'Dividende', 'MEUR', div, { d: ['F_div'], q: `max. Gewinnvortrag ${fm(divMax)} (Handbuch S. 33)`, f: fz(div, 2) });
@@ -461,8 +464,8 @@ export function rechne(stand, N, F, A, opt = {}) {
   // =========================== BILANZ UND KENNZAHLEN ===========================
   const ford = def('bi_ford', 'Forderungen', 'MEUR', uM1 * (1 - r('zahl_sofort')), { d: ['umsatz_m1'], f: `${fz(uM1, 2)} × 20 %` });
   const grund = def('bi_grund', 'Grundstücke und Bauten', 'MEUR', W(B.grundstuecke) - r('afa_geb'), { d: ['k_afa_geb'], f: `${fz(W(B.grundstuecke), 2)} − 0,25` });
-  const masch = def('bi_masch', 'Maschinen und Ausstattung', 'MEUR', W(B.maschinen) + invAnl + invUmw - V('k_afa_anl') - V('k_afa_umw') - rest,
-    { d: ['az_inv', 'k_afa_anl', 'k_afa_umw', 'ez_desinv'], f: `${fz(W(B.maschinen), 2)} + ${fz(invAnl + invUmw, 2)} − ${fz(V('k_afa_anl') + V('k_afa_umw'), 2)} − ${fz(rest, 2)}` });
+  const masch = def('bi_masch', 'Maschinen und Ausstattung', 'MEUR', W(B.maschinen) + invAnl + invUmw - V('k_afa_anl') - V('k_afa_umw') - rest - aoAfa,
+    { d: ['az_inv', 'k_afa_anl', 'k_afa_umw', 'ez_desinv'], f: `${fz(W(B.maschinen), 2)} + ${fz(invAnl + invUmw, 2)} − ${fz(V('k_afa_anl') + V('k_afa_umw'), 2)} − ${fz(rest + aoAfa, 2)} (Abgang verkaufter Anlagen zum Buchwert)` });
   const aktiva = def('bi_aktiva', 'Bilanzsumme', 'MEUR', grund + masch + esEndW + feEndW + ford + n(F.wp) + kasse, { d: ['bi_grund', 'bi_masch', 'es_end_wert', 'fe_end_wert', 'bi_ford', 'F_wp', 'kasse'],
     f: [grund, masch, esEndW, feEndW, ford, n(F.wp), kasse].map(x => fz(x, 2)).join(' + ') });
   const vortrag = W(B.gewinnvortrag) - div;
@@ -472,9 +475,9 @@ export function rechne(stand, N, F, A, opt = {}) {
   def('bi_fk', 'Fremdkapital (inkl. Pensionen)', 'MEUR', fk, { d: ['k_pens', 'F_kurz', 'F_lang', 'ueberz'], f: `Pensionen ${fz(pensB, 2)} + Kredite ${fz(W(B.kredit_lang) + n(F.lang) + n(F.kurz), 2)} + Überziehung ${fz(ue, 2)}` });
   def('bi_diff', 'Bilanzprobe Aktiva − Passiva', 'MEUR', aktiva - ekNeu - fk, { d: ['bi_aktiva', 'bi_ek', 'bi_fk'], f: 'muss 0 sein' });
   const ekr = def('ekr', 'Eigenkapitalrendite', '%', pue / W(B.eigenkapital) * 100, { d: ['pue'], q: 'TNB18: PÜ / Eigenkapital der Vorperiode (Probe P1: 5,88 / 31,27 = 18,80 %)', f: `${fz(pue, 2)} / ${fz(W(B.eigenkapital), 2)}` });
-  const ocf = def('ocf', 'Operativer Cashflow', 'MEUR', pue + afa + kPens + (esAnfW - esEndW) + (feAnfW - feEndW) + (W(B.forderungen) - ford),
-    { d: ['pue', 'g_afa', 'k_pens', 'es_end_wert', 'fe_end_wert', 'bi_ford'], q: 'TNB14',
-      f: `${fz(pue, 2)} (PÜ) + ${fz(afa, 2)} (AfA) + ${fz(kPens, 2)} (Pensionen) + ${fz(esAnfW - esEndW, 2)} (Δ Material) + ${fz(feAnfW - feEndW, 2)} (Δ Fertigprodukte) + ${fz(W(B.forderungen) - ford, 2)} (Δ Forderungen)` });
+  const ocf = def('ocf', 'Operativer Cashflow', 'MEUR', pue + afa + aoAfa + rest + kPens + (esAnfW - esEndW) + (feAnfW - feEndW) + (W(B.forderungen) - ford),
+    { d: ['pue', 'g_afa', 'k_verkverl', 'ez_desinv', 'k_pens', 'es_end_wert', 'fe_end_wert', 'bi_ford'], q: 'TNB14 (P2: 12,00 + 7,70 + 2,15 − 3,25 + 0,04 = 18,63; die 7,70 enthalten den Buchwert verkaufter Anlagen)',
+      f: `${fz(pue, 2)} (PÜ) + ${fz(afa, 2)} (AfA) + ${fz(aoAfa + rest, 2)} (Abgang verkaufter Anlagen) + ${fz(kPens, 2)} (Pensionen) + ${fz(esAnfW - esEndW, 2)} (Δ Material) + ${fz(feAnfW - feEndW, 2)} (Δ Fertigprodukte) + ${fz(W(B.forderungen) - ford, 2)} (Δ Forderungen)` });
   def('ekq', 'Eigenkapitalquote', '%', aktiva === 0 ? 0 : ekNeu / aktiva * 100, { d: ['bi_ek', 'bi_aktiva'], f: `${fz(ekNeu, 2)} / ${fz(aktiva, 2)}` });
   def('ur', 'Umsatzrendite', '%', umsatz === 0 ? 0 : pue / umsatz * 100, { d: ['pue', 'umsatz'], f: `${fz(pue, 2)} / ${fz(umsatz, 2)}` });
 

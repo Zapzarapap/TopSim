@@ -8,7 +8,8 @@ const PERIODEN = Object.keys(perioden).filter(k => /^\d+$/.test(k)).map(Number).
 const NEUESTE = PERIODEN[PERIODEN.length - 1];
 const PLAN = PERIODEN.includes(+location.hash.replace('#p', '')) ? +location.hash.replace('#p', '') : NEUESTE;   // angezeigte Periode
 const SPEICHER = 'topsim-spielwiese-p' + PLAN;
-const [stand, stand0] = await Promise.all([lade(`stand_p${PLAN - 1}.json`), lade('stand_p0.json')]);
+const BTP = perioden[PLAN].ist ? PLAN : PLAN - 1;                // Periode, die im Backtest geprüft wird (letzte gelaufene)
+const [stand, standB] = await Promise.all([lade(`stand_p${PLAN - 1}.json`), lade(`stand_p${BTP - 1}.json`)]);
 const IST = perioden[PLAN].ist || null;                 // Ist-Werte, falls die Periode schon gelaufen ist
 const RUECK = !!IST;
 const VGL = IST || perioden[PLAN - 1]?.ist || null;     // Vergleichsspalte
@@ -192,8 +193,8 @@ function hinweise() {
   if (v('umw_ind') < 100) add('info', `Umweltindikator ${fz(v('umw_ind'), 2)} → Abgabe ${M.fm(v('k_umw'))}. Neue Anlagen (B 105, C 110) oder Verkauf der alten A1 (83) heben den Anlagenschnitt.`);
   const pa = Math.abs((v('absatz') + v('ga_lief')) / (+F.plan_absatz || 1) - 1), pe = Math.abs(v('ekr') - +F.plan_ekr), po = Math.abs(v('ocf') - +F.plan_ocf);
   if (pa > 0.02 || pe > 1 || po > 1) add('gelb', `Planwerte weichen von der Basis-Simulation ab (Absatz ${fz(+F.plan_absatz)} vs. ${fz(v('absatz') + v('ga_lief'))}, EKR ${fz(+F.plan_ekr, 1)} vs. ${fz(v('ekr'), 1)} %, OCF ${fz(+F.plan_ocf, 1)} vs. ${fz(v('ocf'), 1)} MEUR). Erwartete Planungsqualität ${fz(v('pq'), 1)} Punkte. Knopf „Planwerte = Basis-Simulation“ links.`);
-  if (+F.aus_preis > 0) add('info', `Ausschreibung: Gebot ${fz(+F.aus_preis)} € wirkt erst in P3 (Lieferung 3.000 Stück und Zahlung). Siehe Reiter „Ausschreibung P3“.`);
-  if (+F.tech < 35) add('gelb', 'Weniger F&E-Personal: Technologieindex kann sinken. Wir liegen schon jetzt mit 102,45 hinter U3–U6 (102,80). Wirkung auf die Nachfrage ist im Modell nicht enthalten.');
+  if (+F.aus_preis > 0) add('info', `Ausschreibung: Gebot ${fz(+F.aus_preis)} € wirkt erst in P${PLAN + 1} (Lieferung ${fz(N.ausschreibung_menge)} Stück und Zahlung). Siehe Reiter „Ausschreibung P${PLAN + 1}“.`);
+  if (+F.tech < 35) add('gelb', `Weniger F&E-Personal: Technologieindex kann sinken. Aktuell ${fz(stand.markt.technologie[0], 2)} (Konkurrenz bis ${fz(Math.max(...stand.markt.technologie), 2)}). Wirkung auf die Nachfrage ist im Modell nicht enthalten.`);
   if (+F.preis > stand.vorperiode.preis) add('info', `Preiserhöhung um ${fz(+F.preis - stand.vorperiode.preis)} €: Laut Handbuch bevorzugen Kunden konstante Preise (Kundenzufriedenheit). Das Modell rechnet nur die Preiselastizität.`);
   if (RUECK) H.unshift(['info', `<b>Rückblick:</b> Periode ${PLAN} ist schon gelaufen. Das Formular enthält eure tatsächlichen Entscheidungen, die Kacheln zeigen zusätzlich das Ist, die Tabellen haben eine Spalte „${VGL_L}“. Eingaben hier ändern nichts an P${NEUESTE}.`]);
   if (!H.length) add('gruen', 'Keine Auffälligkeiten.');
@@ -205,7 +206,7 @@ function hinweise() {
 // Reiter
 // =============================================================================================
 const TABS = [['guv', 'GuV'], ['liq', 'Liquidität'], ['bilanz', 'Bilanz'], ['kosten', 'Kosten'], ['lager', 'Lager'], ['kap', 'Kapazität & Personal'], ['nachfrage', 'Nachfrage'],
-  ['wirkung', 'Wirkung je Entscheidung'], ['plan', 'Planwerte'], ['aus', `Ausschreibung P${PLAN + 1}`], ['backtest', 'Backtest P1'], ['news', 'Wirtschaftsnachrichten']];
+  ['wirkung', 'Wirkung je Entscheidung'], ['plan', 'Planwerte'], ['aus', `Ausschreibung P${PLAN + 1}`], ['backtest', `Backtest P${BTP}`], ['news', 'Wirtschaftsnachrichten']];
 function tabs() {
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'akt' : ''}">${l}</button>`).join('');
   $('tabinhalt').innerHTML = ({ guv, liq, bilanz, kosten, lager, kap, nachfrage: nachfrageTab, wirkung, plan, aus, backtest, news })[tab]();
@@ -224,12 +225,13 @@ function tabelle(zeilen, opt = {}) {
   });
   return h + '</table>';
 }
-const IST1 = perioden[1].ist;
+const IST_B = perioden[BTP].ist;   // Ist-Werte der Backtest-Periode
+const IST_V = perioden[PLAN - 1]?.ist || null;   // Ist der Vorperiode (für Planungsqualität etc.)
 const vgl = {};
 if (VGL) {
   const I = VGL;
   Object.assign(vgl, { umsatz: I.umsatz, bestv: I.bestv, g_mat: I.k_es + I.k_bs, g_pers: I.k_lohn + I.k_eek + I.k_sozial + I.k_pnk + I.k_pens, g_afa: I.k_afa_geb + I.k_afa_anl + I.k_afa_umw,
-    g_sonst: I.k_fix + I.k_ih + I.k_po + I.k_umw + I.k_nach + I.k_lager + I.k_werb + I.k_fue + I.k_transp + I.k_schicht, be: I.be, zinsen: I.zinsen, gvst: I.gvst, steuern: I.steuern, pue: I.pue, ekr: I.ekr, ocf: I.ocf,
+    g_sonst: I.k_fix + I.k_ih + I.k_po + I.k_umw + I.k_nach + I.k_lager + I.k_werb + I.k_fue + I.k_transp + I.k_schicht + (I.k_verkverl || 0), be: I.be, zinsen: I.zinsen, gvst: I.gvst, steuern: I.steuern, pue: I.pue, ekr: I.ekr, ocf: I.ocf,
     kasse: I.kasse, ueberz: I.ueberz, ez_sum: I.ez_sum, az_sum: I.az_sum, az_pers: I.az_pers, az_mat: I.az_mat, bi_ford: I.ford, es_end_wert: I.es_wert, fe_end_wert: I.fe_wert, bi_masch: I.maschinen, bi_ek: I.ek, bi_aktiva: I.bilanzsumme,
     absatz: I.absatz, umsatz_m1: I.umsatz, fert: I.fertigung, hk_stk: I.hk_stk, ausl_anl: I.ausl_anl, ausl_pers: I.ausl_pers, pq: I.pq, kap_anl: I.kap_anl, fe_end: I.pers_end_fe, fe_fluk: I.fluk_fe, fe_fehl: I.fehl,
     fe_einsetzbar: I.einsetzbar, produktivitaet: I.produktivitaet, umw_ind: I.umw_ind, k_sozial: I.k_sozial, lk_es: I.k_lager, k_lager: I.k_lager });
@@ -260,7 +262,7 @@ function bilanz() {
 function kosten() {
   return `<p class="klein">Kostenarten wie TNB07. Rechte Spalte: ${VGL_L} zum Vergleich.</p>` + tabelle([
     'Material', ['k_es'], ['k_bs'], 'Personal', ['k_lohn'], ['k_eek'], ['k_sozial'], ['k_pnk'], ['k_pens'], 'Abschreibungen', ['k_afa_geb'], ['k_afa_anl'], ['k_afa_umw'],
-    'Sonstige', ['k_fix'], ['k_ih'], ['k_po'], ['k_umw'], ['k_nach'], ['k_lager'], ['k_werb'], ['k_fue'], ['k_transp'], ['k_schicht'],
+    'Sonstige', ['k_fix'], ['k_ih'], ['k_po'], ['k_umw'], ['k_nach'], ['k_lager'], ['k_werb'], ['k_fue'], ['k_transp'], ['k_schicht'], ['k_verkverl'],
     'Je Stück', ['hk', 'Herstellkosten gesamt'], ['hk_stk'], ['sk_stk'],
   ], { vp: vp1 });
 }
@@ -363,7 +365,7 @@ function wirkung() {
     ['F&E-Technologie +5 MA', { tech: +F.tech + 5 }, 'Nur Kosten gerechnet. Höherer Technologieindex verbessert den Marktanteil, erhöht aber Nacharbeit.'],
     ['Fertigung +1.000 Stück', { fertigung: +F.fertigung + 1000 }, ''],
     ['Fertigungspersonal +20', { pers_fe: +F.pers_fe + 20 }, 'Viele Neueinstellungen senken Einarbeitungs- und Motivationsindex.'],
-    ['Einkauf +10.000 Einheiten', { einkauf: +F.einkauf + 10000 }, 'Rest bleibt auf Lager (50 €/Einheit, bindet Kapital), wird in P3 verbraucht.'],
+    ['Einkauf +10.000 Einheiten', { einkauf: +F.einkauf + 10000 }, 'Rest bleibt auf Lager (50 €/Einheit, bindet Kapital), wird in P${PLAN + 1} verbraucht.'],
     ['Anlage C kaufen (Sonderpreis)', { inv: { ...F.inv, C: (+F.inv.C || 0) + 1 }, ih: { ...F.ih, C: F.ih.C || F.ih.A } }, 'Kapazität nützt nur mit genug Personal. Läuft 15 Perioden. Instandhaltung wie Typ A angesetzt.'],
     ['Anlage A1 verkaufen', { desinv: [...new Set([...F.desinv, 'A1'])] }, 'Spart Fixkosten und Instandhaltung, erhöht den Umweltschnitt, kostet 7.760 Kapazität.'],
     ['Großabnehmer +1.000 Stück', { ga: Math.min(N.ga_max, +F.ga + 1000) }, 'Hat Vorrang vor Markt 1. Lohnt nur, wenn die Geräte sonst nicht verkauft würden.'],
@@ -390,49 +392,57 @@ function plan() {
   return `<p>Die Planwerte gehen in die <b>Planungsqualität</b> (TNB17) ein: 50 % Absatz, 25 % EK-Rendite, 25 % operativer Cashflow. Sie beeinflusst Rating und Aktienkurs. Am besten trägt man die Werte der Basis-Simulation ein.</p>
   <table><tr><th>Planwert</th><th>pessimistisch</th><th>Basis</th><th>optimistisch</th><th>euer Planwert</th></tr>
   ${rows.map(([l, k, bv, pv, ov, ein, d]) => `<tr class="klick" data-rw="${k}"><td>${l}</td><td>${fz(pv, d)}</td><td><b>${fz(bv, d)}</b></td><td>${fz(ov, d)}</td><td>${fz(ein, d)}</td></tr>`).join('')}</table>
-  <p>Erwartete Planungsqualität mit euren Planwerten: <b>${fz(b.v('pq'), 1)} Punkte</b> ${IST ? `(tatsächlich: <b>${fz(IST.pq, 2)}</b>)` : `(P1: ${fz(IST1.pq, 2)})`}. <button class="knopf voll" id="planueb2">Planwerte = Basis übernehmen</button></p>
+  <p>Erwartete Planungsqualität mit euren Planwerten: <b>${fz(b.v('pq'), 1)} Punkte</b> ${IST ? `(tatsächlich: <b>${fz(IST.pq, 2)}</b>)` : (IST_V ? `(P${PLAN - 1}: ${fz(IST_V.pq, 2)})` : '')}. <button class="knopf voll" id="planueb2">Planwerte = Basis übernehmen</button></p>
   <div class="hinweisbox">Wenn der Absatz durch die Fertigung begrenzt ist (wie bei der aktuellen Vorbelegung), ist der Absatz-Planwert fast sicher. Unsicher bleiben dann vor allem Kosten in Personal und Material, also EKR und OCF in kleinem Umfang.</div>
   <h2 style="margin-top:12px">Auslastungsziele (bewertete Aufgabe)</h2>
-  <p>Erwartete Auslastung Anlagen <b>${fz(b.v('ausl_anl'), 2)} %</b>, Personal <b>${fz(b.v('ausl_pers'), 2)} %</b>. Die Anlagenauslastung ist eine reine Spielregel-Rechnung (Fertigung / Kapazität) und damit exakt, solange ihr die Fertigung vorgebt. Die Personalauslastung hängt an Fluktuation, Fehlzeiten und Produktivität. Im Backtest P1 lag das Modell dort ${fz(Math.abs(bt().r.v('ausl_pers') - IST1.ausl_pers), 1)} %-Punkte daneben (Reiter „Backtest P1“).</p>`;
+  <p>Erwartete Auslastung Anlagen <b>${fz(b.v('ausl_anl'), 2)} %</b>, Personal <b>${fz(b.v('ausl_pers'), 2)} %</b>. Die Anlagenauslastung ist eine reine Spielregel-Rechnung (Fertigung / Kapazität) und damit exakt, solange ihr die Fertigung vorgebt. Die Personalauslastung hängt an Fluktuation, Fehlzeiten und Produktivität. Im Backtest P${BTP} lag das Modell dort ${fz(Math.abs(bt().r.v('ausl_pers') - IST_B.ausl_pers), 1)} %-Punkte daneben (Reiter „Backtest P1“).</p>`;
 }
 document.addEventListener('click', ev => { if (ev.target.id === 'planueb2') planUebernehmen(); });
 
 function aus() {
   if (!N.ausschreibung_menge) return `<p>In Periode ${PLAN} gab es keine Ausschreibung.</p>`;
-  const b = res, gebot = +F.aus_preis;
-  const es = N.es_preise[1] / A.wa_index, lohnStk = N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / b.v('produktivitaet');
+  const b = res, gebot = +F.aus_preis, Q = N.ausschreibung_menge, stf = [0, 30000, 50000, 70000];
+  const tot = b.v('es_bedarf') + Q, ti = stf.reduce((i, x, j) => tot >= x ? j : i, 0);
+  const es = N.es_preise[ti] / A.wa_index, lohnStk = N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / b.v('produktivitaet');
   const varK = es + N.betriebsstoff + lohnStk + +A.nacharbeit;
   const hk = b.v('hk_stk');
+  const techR = stand.markt.technologie.filter(x => x > stand.markt.technologie[0]).length;
+  const frei = b.v('kap_anl') - b.v('fert');
+  const mio = x => fz(x * Q / 1e6, 2);
   return `<p>${N.ausschreibung_text}. Transportkosten trägt bei Ausschreibungen der Kunde (Handbuch S. 14).</p>
-  <div class="warnbox">Ob ihr den Zuschlag bekommt, hängt nur von den Geboten der anderen ab: nicht vorhersagbar. Bei gleichem Preis entscheidet die Produktqualität (unser Technologieindex 102,45 ist der niedrigste im Markt).</div>
-  <table><tr><th>Größe (Schätzung für P3, Preise P2)</th><th>je Stück</th><th>3.000 Stück</th></tr>
-  <tr><td>Einsatzstoffe (${fz(N.es_preise[1])} € / WA-Index ${fz(A.wa_index, 2)})</td><td>${fz(es, 0)} €</td><td>${fz(es * 3000 / 1e6, 2)} MEUR</td></tr>
-  <tr><td>Betriebsstoffe</td><td>${fz(N.betriebsstoff)} €</td><td>${fz(N.betriebsstoff * 3000 / 1e6, 2)} MEUR</td></tr>
-  <tr><td>Fertigungslohn inkl. PNK und Pension (${fz(N.gehalt.fe)} € × ${fz(1 + F.pnk / 100 + 0.05, 2)} / ${fz(b.v('produktivitaet'), 1)} Stk)</td><td>${fz(lohnStk, 0)} €</td><td>${fz(lohnStk * 3000 / 1e6, 2)} MEUR</td></tr>
-  <tr><td>Nacharbeit</td><td>${fz(+A.nacharbeit, 0)} €</td><td>${fz(A.nacharbeit * 3000 / 1e6, 2)} MEUR</td></tr>
-  <tr class="summe"><td>Variable Kosten (Untergrenze, wenn Kapazität frei ist)</td><td>${fz(varK, 0)} €</td><td>${fz(varK * 3000 / 1e6, 2)} MEUR</td></tr>
-  <tr><td>Herstellkosten je Stück P2 (inkl. Fixkosten, Basis)</td><td>${fz(hk, 0)} €</td><td></td></tr>
-  <tr><td>Selbstkosten je Stück P2 (Basis)</td><td>${fz(b.v('sk_stk'), 0)} €</td><td></td></tr>
-  ${gebot > 0 ? `<tr class="summe"><td>Euer Gebot ${fz(gebot)} € → Deckungsbeitrag über variable Kosten</td><td>${fz(gebot - varK, 0)} €</td><td>${fz((gebot - varK) * 3000 / 1e6, 2)} MEUR</td></tr>` : ''}
+  <div class="warnbox">Ob ihr den Zuschlag bekommt, hängt nur von den Geboten der anderen ab: nicht vorhersagbar. Bei gleichem Preis entscheidet die Produktqualität (unser Technologieindex ${fz(stand.markt.technologie[0], 2)}: ${techR === 0 ? 'der höchste' : techR + ' Konkurrenten liegen darüber'}). ${stand.markt.ausschreibung_gebote ? `Zur Orientierung: In der Ausschreibung aus P${PLAN - 1} boten ${stand.markt.firmen.map((f, i) => stand.markt.ausschreibung_gebote[i] > 0 ? `${f} ${fz(stand.markt.ausschreibung_gebote[i])} €` : '').filter(Boolean).join(', ')} (TNB02); der niedrigste Preis gewinnt. Die jetzige Ausschreibung hat eine andere Menge, die Gebote lassen sich also nicht übertragen.` : ''}</div>
+  <table><tr><th>Größe (Schätzung für die Lieferung in P${PLAN + 1}, Preise P${PLAN})</th><th>je Stück</th><th>${fz(Q)} Stück</th></tr>
+  <tr><td>Einsatzstoffe (${fz(N.es_preise[ti])} € bei Gesamtbezug ${fz(tot)} Einheiten / WA-Index ${fz(A.wa_index, 2)})</td><td>${fz(es, 0)} €</td><td>${mio(es)} MEUR</td></tr>
+  <tr><td>Betriebsstoffe</td><td>${fz(N.betriebsstoff)} €</td><td>${mio(N.betriebsstoff)} MEUR</td></tr>
+  <tr><td>Fertigungslohn inkl. PNK und Pension (${fz(N.gehalt.fe)} € × ${fz(1 + F.pnk / 100 + 0.05, 2)} / ${fz(b.v('produktivitaet'), 1)} Stk)</td><td>${fz(lohnStk, 0)} €</td><td>${mio(lohnStk)} MEUR</td></tr>
+  <tr><td>Nacharbeit</td><td>${fz(+A.nacharbeit, 0)} €</td><td>${mio(+A.nacharbeit)} MEUR</td></tr>
+  <tr class="summe"><td>Variable Kosten (Untergrenze, wenn Kapazität frei ist)</td><td>${fz(varK, 0)} €</td><td>${mio(varK)} MEUR</td></tr>
+  <tr><td>Herstellkosten je Stück P${PLAN} (inkl. Fixkosten, Basis)</td><td>${fz(hk, 0)} €</td><td></td></tr>
+  <tr><td>Selbstkosten je Stück P${PLAN} (Basis)</td><td>${fz(b.v('sk_stk'), 0)} €</td><td></td></tr>
+  ${gebot > 0 ? `<tr class="summe"><td>Euer Gebot ${fz(gebot)} € → Deckungsbeitrag über variable Kosten</td><td>${fz(gebot - varK, 0)} €</td><td>${mio(gebot - varK)} MEUR</td></tr>` : ''}
   </table>
-  <p class="klein">Zum Vergleich: Großabnehmer zahlt in P2 ${fz(N.ga_preis)} €, Markt 1 rund ${fz(+F.preis)} € (minus 25 € Transport). Wichtig für P3: Die 3.000 Stück haben Vorrang vor Markt 1. Ohne zusätzliche Kapazität fehlen sie dort. Ein Gebot nahe den variablen Kosten lohnt nur, wenn in P3 freie Kapazität da ist.</p>`;
+  <p class="klein">Zum Vergleich: Großabnehmer zahlt in P${PLAN} ${fz(N.ga_preis)} €, Markt 1 rund ${fz(+F.preis)} € (minus 25 € Transport). Kapazität: In P${PLAN} sind bei der aktuellen Eingabe ${fz(Math.max(0, frei))} Stück Anlagenkapazität frei. Die ${fz(Q)} Stück haben in P${PLAN + 1} Vorrang vor Markt 1 und brauchen ${frei >= Q ? 'keine zusätzliche Anlage' : `etwa ${fz(Q - Math.max(0, frei))} Stück zusätzliche Kapazität (Typ C: ca. 20.900 Stück je Anlage bei 1,0 MEUR Instandhaltung, Kauf ${fz(N.anlagen_preis.C, 1)} MEUR; Typ A: ca. 11.000–13.000 Stück)`}, sonst fehlen sie am Markt 1. Außerdem wirkt die 35-Stunden-Woche: mehr Personal je Stück (${fz(b.v('produktivitaet'), 1)} Stück je MA). Ein Gebot nahe den variablen Kosten lohnt nur mit freier Kapazität.</p>`;
 }
 
 let _bt;
-function bt() { if (!_bt) { const p1 = perioden[1]; const A1 = { ...M.standardAnnahmen(stand0, p1.nachrichten), absatz_fix: p1.ist.absatz }; _bt = { r: M.rechne(stand0, p1.nachrichten, p1.entscheidung, A1), A: A1 }; } return _bt; }
+function bt() { if (!_bt) { const p = perioden[BTP]; const AB = { ...M.standardAnnahmen(standB, p.nachrichten), absatz_fix: p.ist.absatz }; _bt = { r: M.rechne(standB, p.nachrichten, p.entscheidung, AB), A: AB }; } return _bt; }
+const BT_GRUND = {
+  1: { fe_fluk: 'Fluktuationsrate P0 (6,0 %) statt P1 (5,6 %)', fe_fehl: 'Fehlzeitenquote P0 (5,5 %) statt 4,5 %', produktivitaet: 'Motivationsindex war Ende P0 noch 1,000; P1 dann 1,013', ausl_pers: 'Folge von Fehlzeiten und Produktivität', k_es: 'Wertanalyseindex: aus P0 nicht absehbar, dass er auf 1,02 steigt', k_lohn: 'Personalbestand 3 MA daneben', k_nach: 'Nacharbeit je Stück stieg von 30,75 € auf 34,57 €', k_lager: 'Folge des Einsatzstoffverbrauchs' },
+  2: { fe_fluk: 'Fluktuationsrate P1 (5,6 %) statt P2 (5,1 %)', fe_end: 'Folge der Fluktuation', fe_fehl: 'Fehlzeitenquote P1 (4,5 %) statt P2 (3,5 %): ließ sich nicht vorhersehen', fe_einsetzbar: 'Folge von Fluktuation und Fehlzeiten', produktivitaet: 'Motivationsindex war Ende P1 1,013, in P2 dann 1,025', ausl_pers: 'Folge von Fehlzeiten und Produktivität', p_ek_end: 'Höherer Technologieindex verlangt mehr Einkaufspersonal (Handbuch S. 25), nicht beziffert: +2 MA', k_lohn: 'Folge der Personalbestände (Fertigung −4, Einkauf −2)', k_eek: 'Folge der Personalbewegungen', k_pnk: 'Folge der Löhne', k_nach: 'Nacharbeit je Stück stieg von 34,57 € auf 39,77 € (Modell: Anstieg der Vorperiode fortgeschrieben)', hk_stk: 'Folge von Lohn und Nacharbeit', umw_ind: 'Folge des Verbrauchs und der Ökologie' },
+}[BTP] || {};
 function backtest() {
-  const { r } = bt(), I = IST1;
-  const Z = [['absatz', 'absatz', 'vorgegeben (Ist)'], ['fert', 'fertigung'], ['kap_anl', 'kap_anl'], ['fe_fluk', 'fluk_fe', 'Fluktuationsrate P0 (6,0 %) statt P1 (5,6 %)'], ['fe_end', 'pers_end_fe'], ['fe_fehl', 'fehl', 'Fehlzeitenquote P0 (5,5 %) statt 4,5 %'],
-    ['fe_einsetzbar', 'einsetzbar'], ['produktivitaet', 'produktivitaet', 'Motivationsindex war Ende P0 noch 1,000; P1 dann 1,013'], ['ausl_anl', 'ausl_anl'], ['ausl_pers', 'ausl_pers', 'Folge von Fehlzeiten und Produktivität'], ['p_ek_end', 'pers_ek'], ['p_vw_end', 'pers_vw'], ['umw_ind', 'umw_ind'],
-    ['umsatz', 'umsatz'], ['k_es', 'k_es', 'Wertanalyseindex: aus P0 nicht absehbar, dass er auf 1,02 steigt'], ['k_lohn', 'k_lohn', 'Personalbestand 3 MA daneben'], ['k_eek', 'k_eek'], ['k_pnk', 'k_pnk'], ['k_pens', 'k_pens'], ['k_afa_anl', 'k_afa_anl'], ['k_afa_umw', 'k_afa_umw'], ['k_fix', 'k_fix'], ['k_ih', 'k_ih'],
-    ['k_umw', 'k_umw'], ['k_nach', 'k_nach', 'Nacharbeit je Stück stieg von 30,75 € auf 34,57 €'], ['k_lager', 'k_lager', 'Folge des Einsatzstoffverbrauchs'], ['k_werb', 'k_werb'], ['k_fue', 'k_fue'], ['k_transp', 'k_transp'], ['hk_stk', 'hk_stk'],
+  const { r } = bt(), I = IST_B, G = BT_GRUND, pv = BTP - 1;
+  const Z = [['absatz', 'absatz', 'vorgegeben (Ist)'], ['fert', 'fertigung'], ['kap_anl', 'kap_anl'], ['fe_fluk', 'fluk_fe'], ['fe_end', 'pers_end_fe'], ['fe_fehl', 'fehl'],
+    ['fe_einsetzbar', 'einsetzbar'], ['produktivitaet', 'produktivitaet'], ['ausl_anl', 'ausl_anl'], ['ausl_pers', 'ausl_pers'], ['p_ek_end', 'pers_ek'], ['p_vw_end', 'pers_vw'], ['umw_ind', 'umw_ind'],
+    ['umsatz', 'umsatz'], ['k_es', 'k_es'], ['k_lohn', 'k_lohn'], ['k_eek', 'k_eek'], ['k_pnk', 'k_pnk'], ['k_pens', 'k_pens'], ['k_afa_anl', 'k_afa_anl'], ['k_verkverl', 'k_verkverl'], ['k_afa_umw', 'k_afa_umw'], ['k_fix', 'k_fix'], ['k_ih', 'k_ih'],
+    ['k_umw', 'k_umw'], ['k_nach', 'k_nach'], ['k_lager', 'k_lager'], ['k_werb', 'k_werb'], ['k_fue', 'k_fue'], ['k_transp', 'k_transp'], ['hk_stk', 'hk_stk'],
     ['be', 'be'], ['zinsen', 'zinsen'], ['steuern', 'steuern'], ['pue', 'pue'], ['kasse', 'kasse'], ['bi_ford', 'ford'], ['es_end_wert', 'es_wert'], ['bi_masch', 'maschinen'], ['bi_ek', 'ek'], ['bi_aktiva', 'bilanzsumme'], ['ocf', 'ocf'], ['ekr', 'ekr'], ['pq', 'pq']];
-  return `<p>So wird geprüft, ob man dem Modell trauen kann: Es startet mit dem <b>Stand Ende P0</b>, bekommt eure <b>echten Entscheidungen aus P1</b> und nur das Wissen, das Ende P0 da war. Einzige Ausnahme: der Absatz wird auf den Ist-Wert 45.500 gesetzt, weil die Nachfrage nicht rückwirkend prüfbar ist (das Nachfragemodell braucht die P1-Marktdaten selbst).</p>
-  <div class="hinweisbox"><b>Ergebnis:</b> Betriebsergebnis ${sgn(r.v('be') - I.be)} MEUR, Periodenüberschuss ${sgn(r.v('pue') - I.pue)} MEUR, Kasse ${sgn(r.v('kasse') - I.kasse)} MEUR daneben. Die Abweichungen stammen alle aus den gelben „abgeleiteten“ Werten (Fluktuation, Fehlzeiten, Produktivität, Wertanalyse, Nacharbeit). Alle grünen Spielregel-Positionen treffen auf 0,01 MEUR genau.</div>
-  <table><tr><th>Position</th><th>Modell</th><th>Ist P1</th><th>Abweichung</th><th style="text-align:left">Grund</th></tr>
-  ${Z.map(([k, i, g]) => { const e = r.E[k], d = e.v - I[i], gross = Math.abs(d) > (e.u === 'MEUR' ? 0.03 : e.u === '%' ? 0.1 : e.u === 'EUR' ? 2 : 0.5);
-    return `<tr><td>${dot(e.sg)}${e.t}</td><td>${fv(e)}</td><td>${fv(e, I[i])}</td><td class="${gross ? 'neg' : ''}">${sgn(d, e.u === 'MEUR' || e.u === '%' || e.u === 'EUR' || e.u === 'Stück/MA' ? 2 : e.u === 'Index' ? 2 : 0)}</td><td class="klein" style="text-align:left">${g || ''}</td></tr>`; }).join('')}</table>
-  <p class="klein">Für P2 sind die gelben Werte bereits auf die P1-Ist-Werte aktualisiert (Annahmen-Reiter links). Die Bilanz des Modells geht immer exakt auf (Probe: Aktiva − Passiva = ${fz(r.v('bi_diff'), 6)}).</p>`;
+  return `<p>So wird geprüft, ob man dem Modell trauen kann: Es startet mit dem <b>Stand Ende P${pv}</b>, bekommt eure <b>echten Entscheidungen aus P${BTP}</b> und nur das Wissen, das Ende P${pv} da war. Einzige Ausnahme: der Absatz wird auf den Ist-Wert ${fz(I.absatz)} gesetzt, weil die Nachfrage nicht rückwirkend prüfbar ist (das Nachfragemodell braucht die P${BTP}-Marktdaten selbst).</p>
+  <div class="hinweisbox"><b>Ergebnis:</b> Betriebsergebnis ${sgn(r.v('be') - I.be)} MEUR, Periodenüberschuss ${sgn(r.v('pue') - I.pue)} MEUR, Kasse ${sgn(r.v('kasse') - I.kasse)} MEUR daneben. Die Abweichungen stammen aus den gelben „abgeleiteten“ Werten (Fluktuation, Fehlzeiten, Produktivität, Nacharbeit, Einkaufspersonal). Die grünen Spielregel-Positionen (Umsatz, Material, Abschreibungen, Verkaufsverlust, Fixkosten, Instandhaltung, Werbung, Lager, Maschinen) treffen auf 0,01 MEUR genau.</div>
+  <table><tr><th>Position</th><th>Modell</th><th>Ist P${BTP}</th><th>Abweichung</th><th style="text-align:left">Grund</th></tr>
+  ${Z.map(([k, i, g]) => { const e = r.E[k], x = I[i] ?? 0, d = e.v - x, gross = Math.abs(d) > (e.u === 'MEUR' ? 0.03 : e.u === '%' ? 0.1 : e.u === 'EUR' ? 2 : 0.5);
+    return `<tr><td>${dot(e.sg)}${e.t}</td><td>${fv(e)}</td><td>${fv(e, x)}</td><td class="${gross ? 'neg' : ''}">${sgn(d, e.u === 'MEUR' || e.u === '%' || e.u === 'EUR' || e.u === 'Stück/MA' ? 2 : e.u === 'Index' ? 2 : 0)}</td><td class="klein" style="text-align:left">${g || G[k] || ''}</td></tr>`; }).join('')}</table>
+  <p class="klein">Für P${PLAN} sind die gelben Werte bereits auf die letzten Ist-Werte aktualisiert (Annahmen-Reiter links). Die Bilanz des Modells geht immer exakt auf (Probe: Aktiva − Passiva = ${fz(r.v('bi_diff'), 6)}).</p>`;
 }
 
 function news() {
@@ -445,6 +455,9 @@ function news() {
     ['Betriebsstoffe', N.betriebsstoff_text || '', fz(N.betriebsstoff) + ' €/Stück'],
     ['Großabnehmer', '', N.ga_max ? `bis ${fz(N.ga_max)} Stück à ${fz(N.ga_preis)} €, Zahlung sofort, kein Transport` : 'keiner'],
     ['Ausschreibung', N.ausschreibung_text || '', N.ausschreibung_menge ? `Reiter „Ausschreibung P${PLAN + 1}“` : 'keine'],
+    ['Arbeitszeit', N.grundprod_text || '', N.grundprod ? `Grundproduktivität ${fz(N.grundprod)} Stück je Mitarbeiter statt 50` : ''],
+    ['Sozialplan', N.sp_text || '', N.sp_ab_erster ? 'Sozialplankosten in der Fertigung ab der ersten Entlassung (mind. 15.000 € je Entlassung angenommen)' : ''],
+    ['Neuentwicklung Gen. 2', N.gen2_text || '', N.gen2_text ? 'nicht im Modell' : ''],
     ['Anlagen', N.anlagen_text || '', `A ${fz(N.anlagen_preis.A)} / B ${fz(N.anlagen_preis.B)} / C ${fz(N.anlagen_preis.C, 1)} MEUR`],
     ['Konjunktur', N.konj_text || '', '']].filter(r => r[1] || r[2]);
   return `<table><tr><th>Thema</th><th style="text-align:left">Wirtschaftsnachricht P${PLAN}</th><th style="text-align:left">so im Modell</th></tr>${z.map(([a, b, c]) => `<tr><td>${a}</td><td style="text-align:left">${b}</td><td style="text-align:left">${c}</td></tr>`).join('')}</table>`;
