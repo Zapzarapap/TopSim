@@ -538,4 +538,22 @@ document.addEventListener('click', ev => {
 });
 
 formular();
+// ---- Werte teilen: Export in die Zwischenablage / Import aus eingefügtem Text
+{
+  const bar = document.createElement('div'); bar.className = 'umschalter'; bar.style.marginLeft = '8px';
+  bar.innerHTML = '<a href="#" id="expKnopf">Werte kopieren</a><a href="#" id="impKnopf">Werte einfügen</a>';
+  document.querySelector('header').insertBefore(bar, document.querySelector('header .legende'));
+  const kopiere = async text => { try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* */ } t.remove(); return ok; } };
+  $('expKnopf').onclick = async ev => { ev.preventDefault();
+    const b = res, erg = {}; ['absatz', 'ga_lief', 'umsatz', 'be', 'pue', 'kasse', 'ueberz', 'ausl_anl', 'ausl_pers'].forEach(k => { try { erg[k] = +(+b.v(k)).toFixed(3); } catch (e) { /* */ } });
+    const text = 'TOPSIM-SPIELWIESE ' + JSON.stringify({ periode: PLAN, stand: new Date().toISOString().slice(0, 16), F, A, basis: erg });
+    if (await kopiere(text)) alert('Kopiert. Jetzt im Chat einfügen (Strg+V).'); else prompt('Automatisches Kopieren ging nicht. Text markieren, kopieren (Strg+C):', text); };
+  $('impKnopf').onclick = ev => { ev.preventDefault();
+    const t = prompt('Text einfügen, der mit „Werte kopieren“ erzeugt wurde:'); if (!t) return;
+    try { const d = JSON.parse(t.slice(t.indexOf('{')));
+      if (d.periode !== PLAN) { alert(`Die Werte sind für Periode ${d.periode}, ihr seid in Periode ${PLAN}.`); return; }
+      F = { ...F, ...d.F }; A = { ...A, ...d.A }; speichern(); formular(); rechnen(); } catch (e) { alert('Der Text konnte nicht gelesen werden.'); } };
+}
+
 rechnen();
