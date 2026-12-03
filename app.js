@@ -1,6 +1,7 @@
 import * as M from './modell.js';
 const { fz } = M;
 
+const W0 = x => Array.isArray(x) ? x[0] : x;
 const $ = id => document.getElementById(id);
 const lade = f => fetch('daten/' + f).then(r => r.json());
 const perioden = await lade('perioden.json');
@@ -9,7 +10,9 @@ const NEUESTE = PERIODEN[PERIODEN.length - 1];
 const PLAN = PERIODEN.includes(+location.hash.replace('#p', '')) ? +location.hash.replace('#p', '') : NEUESTE;   // angezeigte Periode
 const SPEICHER = 'topsim-spielwiese-p' + PLAN;
 const BTP = perioden[PLAN].ist ? PLAN : PLAN - 1;                // Periode, die im Backtest geprüft wird (letzte gelaufene)
-const [stand, standB] = await Promise.all([lade(`stand_p${PLAN - 1}.json`), lade(`stand_p${BTP - 1}.json`)]);
+const ALLE = await Promise.all(Array.from({ length: PLAN }, (_, i) => lade(`stand_p${i}.json`)));
+const mitHistorie = s => { s.markt_hist = ALLE.slice(0, s.periode).map(x => x.markt); return s; };   // frühere Marktberichte für die gepoolte Regression
+const stand = mitHistorie(ALLE[PLAN - 1]), standB = mitHistorie(BTP === PLAN ? ALLE[PLAN - 1] : ALLE[BTP - 1]);
 const IST = perioden[PLAN].ist || null;                 // Ist-Werte, falls die Periode schon gelaufen ist
 const RUECK = !!IST;
 const VGL = IST || perioden[PLAN - 1]?.ist || null;     // Vergleichsspalte
@@ -197,6 +200,9 @@ function hinweise() {
   if (+F.aus_preis > 0) add('info', `Ausschreibung: Gebot ${fz(+F.aus_preis)} € wirkt erst in P${PLAN + 1} (Lieferung ${fz(N.ausschreibung_menge)} Stück und Zahlung). Siehe Reiter „Ausschreibung P${PLAN + 1}“.`);
   if (+F.tech < 35) add('gelb', `Weniger F&E-Personal: Technologieindex kann sinken. Aktuell ${fz(stand.markt.technologie[0], 2)} (Konkurrenz bis ${fz(Math.max(...stand.markt.technologie), 2)}). Wirkung auf die Nachfrage ist im Modell nicht enthalten.`);
   if (+F.tech2 > 0) add('info', `Neuentwicklung Gen. 2: ${fz(+F.tech2)} zusätzliche F&E-Mitarbeiter kosten ca. ${fz(+F.tech2 * N.gehalt.fue * (1 + F.pnk / 100 + 0.05) / 1e6, 2)} MEUR Personal je Periode. Technologieindex Gen. 2 danach ca. ${fz(v('g2_tech'), 1)} von 100 nötigen (Schätzung). Siehe Reiter „Neuentwicklung Gen. 2“.`);
+  if (!(+F.preis > 0)) add('rot', 'Preis fehlt oder ist 0: die Nachfrage ist dann nicht berechenbar.');
+  else if (Math.abs(+F.preis / stand.vorperiode.preis - 1) > 0.05) add('rot', `Preis ${fz(+F.preis)} € liegt ${fz(Math.abs(+F.preis / stand.vorperiode.preis - 1) * 100, 1)} % ${+F.preis > stand.vorperiode.preis ? 'über' : 'unter'} dem Vorperiodenpreis (${fz(stand.vorperiode.preis)} €). Das Formular erlaubt nur ±5 %.`);
+  if (+F.kurz > W0(stand.bilanz.eigenkapital)) add('gelb', `Kurzfristiger Kredit ${M.fm(+F.kurz)} übersteigt das Eigenkapital (${M.fm(W0(stand.bilanz.eigenkapital))}). Handbuch: der Basiszins gilt „bis zur Höhe des Eigenkapitals“, darüber ist der Zins unbekannt, das Modell rechnet mit dem gleichen Satz.`);
   if (+F.preis > stand.vorperiode.preis) add('info', `Preiserhöhung um ${fz(+F.preis - stand.vorperiode.preis)} €: Laut Handbuch bevorzugen Kunden konstante Preise (Kundenzufriedenheit). Das Modell rechnet nur die Preiselastizität.`);
   if (RUECK) H.unshift(['info', `<b>Rückblick:</b> Periode ${PLAN} ist schon gelaufen. Das Formular enthält eure tatsächlichen Entscheidungen, die Kacheln zeigen zusätzlich das Ist, die Tabellen haben eine Spalte „${VGL_L}“. Eingaben hier ändern nichts an P${NEUESTE}.`]);
   if (!H.length) add('gruen', 'Keine Auffälligkeiten.');
@@ -279,7 +285,7 @@ function lager() {
     ${z('+ Nachlieferung (Expresszuschlag 20 %)', v('es_nachl'), v('es_nachl_wert'), 'es_nachl_wert')}
     ${z('− Abgang an Fertigung', v('es_bedarf'), v('k_es'), 'k_es')}
     ${z('= Lagerendbestand', v('es_end'), v('es_end_wert'), 'es_end_wert', 'summe')}</table>
-    <p class="klein">Bewertung mit dem Durchschnittswert ${fz(v('es_avg'), 2)} €/Einheit. Bedarf = Fertigung ${fz(v('fert'))} / Wertanalyseindex ${fz(+A.wa_index, 3)}.</p></div>
+    <p class="klein">Bewertung mit dem Durchschnittswert ${fz(v('es_avg'), 2)} €/Einheit. Bedarf = Fertigung ${fz(v('fert'))} / Wertanalyseindex ${fz(v('wa_eff'), 3)}.</p></div>
     <div><h2>Fertigprodukte Copy Classic</h2>${kopf}
     ${z('Lageranfangsbestand', v('fe_lager_anf'), v('fe_anf_wert'), 'fe_anf_wert')}
     ${z('+ Zugang von Fertigung', v('fert'), v('hk'), 'hk')}
@@ -335,11 +341,11 @@ function nachfrageTab() {
   <p>Der Marktforschungsbericht P${stand.periode} (TNB02) zeigt für alle 6 Unternehmen Preis, Werbung, Vertrieb und den <i>potentiellen</i> Absatz (Nachfrage ohne Lieferengpässe). Daraus wird per Regression geschätzt, wie stark Preis, Werbung und Vertrieb die Nachfrage verschieben:</p>
   <div class="formel">ln(Nachfrage) = ${fz(ms.c, 3)} ${ms.e < 0 ? '−' : '+'} ${fz(Math.abs(ms.e), 2)} × ln(Preis / Ø-Preis) + ${fz(ms.w, 4)} × (Werbung − Ø) + ${fz(ms.v, 5)} × (Vertrieb − Ø)</div>
   <ul>
-    <li><b>Preis:</b> 1 % teurer als der Marktdurchschnitt ≈ ${fz(-ms.e, 1)} % weniger Nachfrage. Das ist deutlich stärker als „reaktionsarm“ klingt.</li>
-    <li><b>Werbung:</b> +1 MEUR über dem Schnitt ≈ +${fz(ms.w_stk)} Stück (Handbuch: ca. +2.000).</li>
-    <li><b>Vertrieb:</b> +1 Mitarbeiter über dem Schnitt ≈ +${fz(ms.v_stk)} Stück (Handbuch: ca. +200).</li>
+    <li><b>Preis:</b> 1 % teurer als der Marktdurchschnitt ≈ ${fz(-ms.e, 1)} % weniger Nachfrage (± ${fz(ms.se_e, 1)}). Das ist deutlich stärker als „reaktionsarm“ klingt.</li>
+    <li><b>Werbung:</b> +1 MEUR über dem Schnitt ≈ +${fz(ms.w_stk)} Stück (± ${fz(ms.se_w / ms.w * ms.w_stk)}; Handbuch: ca. +2.000).</li>
+    <li><b>Vertrieb:</b> +1 Mitarbeiter über dem Schnitt ≈ +${fz(ms.v_stk)} Stück (± ${fz(ms.se_v / ms.v * ms.v_stk)}; Handbuch: ca. +200). Statistisch kaum von 0 zu unterscheiden.</li>
   </ul>
-  <p class="klein">Dass Werbung und Vertrieb fast genau die Handbuchwerte treffen, spricht dafür, dass die Schätzung brauchbar ist. Aber: nur 6 Datenpunkte, und Technologie, Ökologie, Bekanntheit und Kundenzufriedenheit stecken nur indirekt drin (im „Eigenfaktor“).</p>
+  <p class="klein">Geschätzt über ${ms.perioden} Periode${ms.perioden > 1 ? 'n gemeinsam' : ''} (${ms.n * ms.perioden} Datenpunkte, Reststreuung ${fz(ms.sigma * 100, 1)} %). Eine einzelne Periode allein schwankt stark (P2 allein: Preiselastizität −1,3 statt −3,6, weil die Preise fast gleich waren). Der Rückwärtstest (P1-Modell → P2) lag je Firma im Mittel 5 % daneben, bei uns 9 % zu niedrig. Deshalb gibt es das ±${fz(+A.prognose_fehler * 100, 0)} %-Band. Technologie, Ökologie, Bekanntheit und Kundenzufriedenheit stecken nur indirekt drin (im „Eigenfaktor“). Das Modell kennt nur den <i>relativen</i> Preis zu den anderen; wie der Gesamtmarkt auf ein gemeinsames Preisniveau reagiert, steckt im Wachstum.</p>
   <table><tr><th>Unternehmen</th><th>Preis</th><th>Werbung</th><th>Vertrieb</th><th>Technologie</th><th>potentieller Absatz</th><th>Modell</th><th>Abweichung</th><th>tatsächlich</th></tr>
   ${mk.firmen.map((u, i) => `<tr${i === 0 ? ' style="font-weight:600"' : ''}><td>${u}</td><td>${fz(mk.preis[i])}</td><td>${fz(mk.werbung[i], 1)}</td><td>${fz(mk.vertrieb[i])}</td><td>${fz(mk.technologie[i], 2)}</td><td>${fz(mk.potentiell[i])}</td><td>${fz(ms.fit[i])}</td><td>${sgn(ms.rest[i] * 100, 1)} %</td><td>${fz(mk.tatsaechlich[i])}</td></tr>`).join('')}
   <tr class="summe"><td>Markt</td><td>${fz(ms.pq)}</td><td>${fz(ms.wq, 2)}</td><td>${fz(ms.vq, 1)}</td><td></td><td>${fz(ms.summe)}</td><td></td><td></td><td>${fz(mk.tatsaechlich.reduce((s, x) => s + x, 0))}</td></tr></table>
@@ -405,7 +411,7 @@ function aus() {
   if (!N.ausschreibung_menge) return `<p>In Periode ${PLAN} gab es keine Ausschreibung.</p>`;
   const b = res, gebot = +F.aus_preis, Q = N.ausschreibung_menge, stf = [0, 30000, 50000, 70000];
   const tot = b.v('es_bedarf') + Q, ti = stf.reduce((i, x, j) => tot >= x ? j : i, 0);
-  const es = N.es_preise[ti] / A.wa_index, lohnStk = N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / b.v('produktivitaet');
+  const es = N.es_preise[ti] / b.v('wa_eff'), lohnStk = N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / b.v('produktivitaet');
   const varK = es + N.betriebsstoff + lohnStk + +A.nacharbeit;
   const hk = b.v('hk_stk');
   const techR = stand.markt.technologie.filter(x => x > stand.markt.technologie[0]).length;
@@ -414,7 +420,7 @@ function aus() {
   return `<p>${N.ausschreibung_text}. Transportkosten trägt bei Ausschreibungen der Kunde (Handbuch S. 14).</p>
   <div class="warnbox">Ob ihr den Zuschlag bekommt, hängt nur von den Geboten der anderen ab: nicht vorhersagbar. Bei gleichem Preis entscheidet die Produktqualität (unser Technologieindex ${fz(stand.markt.technologie[0], 2)}: ${techR === 0 ? 'der höchste' : techR + ' Konkurrenten liegen darüber'}). ${stand.markt.ausschreibung_gebote ? `Zur Orientierung: In der Ausschreibung aus P${PLAN - 1} boten ${stand.markt.firmen.map((f, i) => stand.markt.ausschreibung_gebote[i] > 0 ? `${f} ${fz(stand.markt.ausschreibung_gebote[i])} €` : '').filter(Boolean).join(', ')} (TNB02); der niedrigste Preis gewinnt. Die jetzige Ausschreibung hat eine andere Menge, die Gebote lassen sich also nicht übertragen.` : ''}</div>
   <table><tr><th>Größe (Schätzung für die Lieferung in P${PLAN + 1}, Preise P${PLAN})</th><th>je Stück</th><th>${fz(Q)} Stück</th></tr>
-  <tr><td>Einsatzstoffe (${fz(N.es_preise[ti])} € bei Gesamtbezug ${fz(tot)} Einheiten / WA-Index ${fz(A.wa_index, 2)})</td><td>${fz(es, 0)} €</td><td>${mio(es)} MEUR</td></tr>
+  <tr><td>Einsatzstoffe (${fz(N.es_preise[ti])} € bei Gesamtbezug ${fz(tot)} Einheiten / WA-Index ${fz(b.v('wa_eff'), 2)})</td><td>${fz(es, 0)} €</td><td>${mio(es)} MEUR</td></tr>
   <tr><td>Betriebsstoffe</td><td>${fz(N.betriebsstoff)} €</td><td>${mio(N.betriebsstoff)} MEUR</td></tr>
   <tr><td>Fertigungslohn inkl. PNK und Pension (${fz(N.gehalt.fe)} € × ${fz(1 + F.pnk / 100 + 0.05, 2)} / ${fz(b.v('produktivitaet'), 1)} Stk)</td><td>${fz(lohnStk, 0)} €</td><td>${mio(lohnStk)} MEUR</td></tr>
   <tr><td>Nacharbeit</td><td>${fz(+A.nacharbeit, 0)} €</td><td>${mio(+A.nacharbeit)} MEUR</td></tr>
@@ -430,7 +436,7 @@ function gen2() {
   const nw = stand.neuentwicklung, G = N.gen2, b = res, t2 = +F.tech2 || 0;
   const mj = nw.mannjahre[0], proMJ = (nw.tech_ziel - nw.tech[0]) / mj;
   const kostMA = N.gehalt.fue * (1 + F.pnk / 100 + 0.05);
-  const gen1 = { es: N.es_preise[2] / A.wa_index, bs: N.betriebsstoff, lohn: N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / 45 };
+  const gen1 = { es: N.es_preise[2] / b.v('wa_eff'), bs: N.betriebsstoff, lohn: N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / 45 };
   const gen2 = { es: G.es_preise[2] / G.es_einheiten, bs: G.betriebsstoff, lohn: N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / G.ma_prod };
   const s1 = gen1.es + gen1.bs + gen1.lohn, s2 = gen2.es + gen2.bs + gen2.lohn;
   return `<p>${N.gen2_text}</p>

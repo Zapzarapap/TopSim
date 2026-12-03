@@ -307,11 +307,11 @@
   "nachrichten": {
    "quelle": "Wirtschaftsnachrichten für Periode 3",
    "wachstum": [
+    0.03,
     0.06,
-    0.08,
-    0.1
+    0.08
    ],
-   "wachstum_text": "Zum Marktwachstum steht in den P3-Nachrichten nichts → Werte wie P2 übernommen (P1→P2 tatsächlich ca. +5,8 % im Gesamtmarkt). Sozialprodukt +3 % (P2: +2 %).",
+   "wachstum_text": "Zum Marktwachstum steht in den P3-Nachrichten nichts. P2 sagte +6 bis 10 %, tatsächlich waren es +5,8 % (P1→P2, Summe potentieller Absatz): darum jetzt 3 / 6 / 8 %. Sozialprodukt +3 % (P2: +2 %).",
    "gehalt": {
     "ek": 31000,
     "vw": 29000,

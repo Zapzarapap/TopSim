@@ -1,0 +1,58 @@
+// Automatischer Test der Spielwiese: schlägt mit Exit-Code 1 fehl, wenn eine Toleranz verletzt ist.  Aufruf: node tools/test.mjs
+import fs from 'fs';
+import * as M from '../modell.js';
+const lade0 = f => JSON.parse(fs.readFileSync(new URL('../daten/' + f, import.meta.url)));
+const per = lade0('perioden.json');
+const nrn = Object.keys(per).filter(k => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b);
+const stand = nr => { const s = lade0(`stand_p${nr}.json`); s.markt_hist = Array.from({ length: nr }, (_, i) => lade0(`stand_p${i}.json`).markt); return s; };
+const W = x => Array.isArray(x) ? x[0] : x;
+let fehler = 0, ok = 0;
+const pruefe = (name, bed, info = '') => { if (bed) ok++; else { fehler++; console.log('✗', name, info); } };
+const nah = (name, a, b, tol) => pruefe(name, Math.abs(a - b) <= tol, `Modell ${(+a).toFixed(3)} vs. Soll ${(+b).toFixed(3)} (Toleranz ${tol})`);
+
+// 1. Daten: Bilanz geht auf, Ist-Werte passen zum Stand der Folgeperiode
+const nS = nrn.filter(k => fs.existsSync(new URL(`../daten/stand_p${k}.json`, import.meta.url)));
+for (const k of [0, ...nS]) { try { const s = stand(k), b = s.bilanz;
+  const akt = W(b.grundstuecke) + W(b.maschinen) + W(s.lager.es_wert) + W(s.lager.fe_wert) + W(b.forderungen) + W(b.wertpapiere) + W(b.kasse);
+  const pas = W(b.eigenkapital) + W(b.pensionen) + W(b.kredit_kurz) + W(b.kredit_lang) + W(b.ueberziehung);
+  nah(`Stand P${k}: Bilanz ausgeglichen`, akt, pas, 0.011);
+  nah(`Stand P${k}: Eigenkapital = Summe der Teile`, W(b.gez_kapital) + W(b.kapitalruecklage) + W(b.gewinnruecklage) + W(b.gewinnvortrag), W(b.eigenkapital), 0.011);
+  if (k > 0 && per[k].ist) { const I = per[k].ist;
+    nah(`Stand P${k} = Ist P${k}: Kasse`, W(b.kasse), I.kasse, 0.011); nah(`Stand P${k}: Forderungen`, W(b.forderungen), I.ford, 0.011);
+    nah(`Stand P${k}: Maschinen`, W(b.maschinen), I.maschinen, 0.011); nah(`Stand P${k}: Eigenkapital`, W(b.eigenkapital), I.ek, 0.011);
+    nah(`Stand P${k}: Umsatz`, W(s.umsatz), I.umsatz, 0.011); }
+  } catch (e) { pruefe(`Stand P${k} lesbar`, false, e.message); } }
+
+// 2. Backtest: Stand Vorperiode + echte Entscheidungen, Absatz = Ist
+const TOL = { be: 0.6, pue: 0.4, kasse: 0.6, ocf: 0.6, umsatz: 0.02, k_es: 0.1, k_lohn: 0.3, k_nach: 0.2, produktivitaet: 0.7, pers_end_fe: 5 };
+for (const k of nrn.filter(k => per[k].ist && k >= 1)) {
+  const sB = stand(k - 1), p = per[k], A = { ...M.standardAnnahmen(sB, p.nachrichten), absatz_fix: p.ist.absatz };
+  const r = M.rechne(sB, p.nachrichten, p.entscheidung, A), I = p.ist;
+  nah(`Backtest P${k}: Bilanzprobe`, r.v('bi_diff'), 0, 1e-6);
+  for (const [m, i, t] of [['be', 'be', TOL.be], ['pue', 'pue', TOL.pue], ['kasse', 'kasse', TOL.kasse], ['ocf', 'ocf', TOL.ocf], ['umsatz', 'umsatz', TOL.umsatz], ['k_es', 'k_es', TOL.k_es], ['k_lohn', 'k_lohn', TOL.k_lohn], ['k_nach', 'k_nach', TOL.k_nach], ['produktivitaet', 'produktivitaet', TOL.produktivitaet], ['fe_end', 'pers_end_fe', TOL.pers_end_fe]])
+    if (I[i] != null) nah(`Backtest P${k}: ${r.E[m].t}`, r.v(m), I[i], t);
+}
+
+// 3. Nachfragemodell: Richtung der Wirkung, Schätzung stabil, Szenarien geordnet
+const pl = nrn[nrn.length - 1], sP = stand(pl - 1), NP = per[pl].nachrichten, AP = M.standardAnnahmen(sP, NP), F0 = per[pl].entscheidung;
+const nach = (o, s = 'basis') => M.nachfrage(sP, AP, { ...F0, ...o }, M.marktschaetzung(sP.markt, sP.markt_hist), s).N;
+pruefe('Nachfrage fällt bei höherem Preis', nach({ preis: +F0.preis + 50 }) < nach({}));
+pruefe('Nachfrage steigt bei mehr Werbung', nach({ werbung: +F0.werbung + 1 }) > nach({}));
+pruefe('Szenarien geordnet (pess < Basis < opt)', nach({}, 'pess') < nach({}) && nach({}) < nach({}, 'opt'));
+pruefe('Preis 0 bricht die Nachfrage nicht ins Unendliche', Number.isFinite(nach({ preis: 0 })) && nach({ preis: 0 }) < 1e9);
+const ms = M.marktschaetzung(sP.markt, sP.markt_hist);
+pruefe('Preiselastizität plausibel (−6 bis −2)', ms.e < -2 && ms.e > -6, `e = ${ms.e}`);
+pruefe('Werbung wirkt positiv', ms.w > 0);
+
+// 4. Robustheit: kaputte Eingaben dürfen nichts einfrieren und die Bilanz nicht brechen
+pruefe('interp(NaN) kehrt zurück', Number.isFinite(M.interp(NaN, M.TAB.ih)));
+const faelle = { preis_leer: { preis: '' }, preis_text: { preis: 'abc' }, fert0: { fertigung: 0 }, riesig: { fertigung: 300000 }, entl: { pers_fe: -900 }, einst: { pers_fe: 2000 }, kurz_hoch: { kurz: 200 }, werb_neg: { werbung: -5 }, ih_text: { ih: 'x' } };
+for (const [n, o] of Object.entries(faelle)) { try { const r = M.rechne(sP, NP, { ...F0, ...o }, AP);
+  pruefe(`Stress ${n}: Ergebnis endlich`, Number.isFinite(r.v('pue')) && Number.isFinite(r.v('kasse')));
+  nah(`Stress ${n}: Bilanz geht auf`, r.v('bi_diff'), 0, 1e-6); } catch (e) { pruefe(`Stress ${n}`, false, e.message); } }
+// Wertanalyse: mehr Beratung senkt den Einsatzstoffbedarf
+const rw = w => M.rechne(sP, NP, { ...F0, wa: w }, AP).v('es_bedarf');
+pruefe('Wertanalyse 1,0 → 0 erhöht den Bedarf, 2,0 senkt ihn', rw(0) > rw(1) && rw(2) < rw(1));
+
+console.log(`${ok} Prüfungen ok, ${fehler} fehlgeschlagen`);
+process.exit(fehler ? 1 : 0);

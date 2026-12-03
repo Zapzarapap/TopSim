@@ -54,6 +54,8 @@ export const TAB = {
 
 // Aus mehreren Berichten abgeleitete Zusammenhänge (nicht im Handbuch beziffert)
 export const KAL = {
+  prognose: { fehler: 0.05, q: 'Test P1-Schätzung → P2-Potential: Abweichung je Firma im Mittel 5,2 % (bei uns −9 %). Gepoolte Schätzung P1+P2: Reststreuung 3,2 %. Wird als ±-Band auf die Nachfrage in Pessimist/Optimist gelegt.' },
+  wa: { k: 0.02, q: 'Wertanalyseindex: P0 1,00 → P1 1,02 → P2 1,04, je 1,0 MEUR Beratung (+0,02 je MEUR). Nur dieser eine Ausgabenwert beobachtet, andere Werte linear hochgerechnet.' },
   lern: { basis: 40000, exp: 0.02, q: 'Produktivitätsindex II: P1 (40.000 kum.) 1,000; P2 (80.500 kum.) 1,014 → (kum / 40.000)^0,02, nur 2 Datenpunkte' },
   einarb: { schwelle: 0.0586, k: 0.256, exp: 0.84, q: 'P0: 5,86 % neue MA → Index 1,000; P1: 8,22 % → 0,989; P2: 17,16 % → 0,959. Potenzkurve durch diese 3 Punkte: 1 − 0,256 × (Anteil − 5,86 %)^0,84. Darüber hinaus extrapoliert.' },
   umwelt: { a: 1.3128, b: 0.737, q: 'Verbesserung = 1,313 × (kumulierte Umweltinvestition)^0,737. Exakt durch P0 (1,5 MEUR → 1,77 Punkte) und P1 (3,0 MEUR → 2,95 Punkte), also abnehmender Nutzen.' },
@@ -62,8 +64,8 @@ export const KAL = {
 
 const n = v => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 const rnd = x => Math.round(x + 1e-9);
-export const interp = (x, t) => { const X = t.x, Y = t.y, m = X.length; if (x <= X[0]) return Y[0]; if (x >= X[m - 1]) return Y[m - 1];
-  let i = 0; while (!(x >= X[i] && x < X[i + 1])) i++; return Y[i] + (x - X[i]) * (Y[i + 1] - Y[i]) / (X[i + 1] - X[i]); };
+export const interp = (x, t) => { const X = t.x, Y = t.y, m = X.length; if (!Number.isFinite(x)) return Y[0]; if (x <= X[0]) return Y[0]; if (x >= X[m - 1]) return Y[m - 1];
+  let i = 0; while (i < m - 2 && x >= X[i + 1]) i++; return Y[i] + (x - X[i]) * (Y[i + 1] - Y[i]) / (X[i + 1] - X[i]); };
 const stufe = (x, t) => { let i = 0; t.x.forEach((v, j) => { if (x >= v) i = j; }); return t.y[i]; };
 
 // Zahlenformat
@@ -89,29 +91,55 @@ function loese(X, y) { // kleinste Quadrate über Normalgleichungen
   return A.map((row, i) => row[k] / A[i][i]);
 }
 
-export function marktschaetzung(markt) {
-  const m = markt.preis.length, mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+// Mit Historie (frühere Marktberichte): Schätzung über mehrere Perioden gemeinsam, je Periode eigener Achsenabschnitt
+// (Marktwachstum steckt darin), gemeinsame Steigungen. Perioden ohne Preisunterschiede (P0: alle 3.000 €) tragen nichts bei.
+const hatVarianz = m => m && m.potentiell && m.preis && new Set(m.preis.map(x => +x.toFixed(2))).size > 1;
+function schaetzeEin(markt) {
+  const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
   const pq = mean(markt.preis), wq = mean(markt.werbung), vq = mean(markt.vertrieb);
-  const X = markt.preis.map((p, i) => [1, Math.log(p / pq), markt.werbung[i] - wq, markt.vertrieb[i] - vq]);
-  const y = markt.potentiell.map(Math.log);
-  const b = loese(X, y);
-  if (!b) return null;
-  const fit = X.map(x => Math.exp(x.reduce((s, xi, j) => s + xi * b[j], 0)));
-  const ym = Math.exp(mean(y));
-  return { c: b[0], e: b[1], w: b[2], v: b[3], pq, wq, vq, fit, rest: markt.potentiell.map((p, i) => p / fit[i] - 1),
-    w_stk: b[2] * ym, v_stk: b[3] * ym, summe: markt.potentiell.reduce((s, x) => s + x, 0), n: m };
+  return { pq, wq, vq, X: markt.preis.map((p, i) => [Math.log(p / pq), markt.werbung[i] - wq, markt.vertrieb[i] - vq]), y: markt.potentiell.map(Math.log) };
+}
+function inverse(M) { const k = M.length, A = M.map((r, i) => [...r, ...Array.from({ length: k }, (_, j) => +(i === j))]);
+  for (let c = 0; c < k; c++) { let p = c; for (let z = c + 1; z < k; z++) if (Math.abs(A[z][c]) > Math.abs(A[p][c])) p = z; [A[c], A[p]] = [A[p], A[c]];
+    const d = A[c][c]; if (Math.abs(d) < 1e-12) return null; for (let q = 0; q < 2 * k; q++) A[c][q] /= d;
+    for (let z = 0; z < k; z++) if (z !== c) { const f = A[z][c]; for (let q = 0; q < 2 * k; q++) A[z][q] -= f * A[c][q]; } }
+  return A.map(r => r.slice(k)); }
+
+export function marktschaetzung(markt, historie = []) {
+  const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+  const alle = [...(historie || []).filter(hatVarianz), markt];
+  const E = alle.map(schaetzeEin), akt = E[E.length - 1];
+  // innerhalb jeder Periode zentrieren (= Achsenabschnitt je Periode)
+  const Xz = [], yz = [];
+  E.forEach(e => { const mx = [0, 1, 2].map(j => mean(e.X.map(r => r[j]))), my = mean(e.y); e.X.forEach((r, i) => { Xz.push(r.map((v, j) => v - mx[j])); yz.push(e.y[i] - my); }); });
+  const b = loese(Xz, yz); if (!b) return null;
+  const res = yz.map((v, i) => v - Xz[i].reduce((s, x, j) => s + x * b[j], 0));
+  const df = yz.length - E.length - 3, sigma = df > 0 ? Math.sqrt(res.reduce((s, r) => s + r * r, 0) / df) : NaN;
+  const Iv = inverse([0, 1, 2].map(a => [0, 1, 2].map(c => Xz.reduce((s, r) => s + r[a] * r[c], 0))));
+  const se = Iv && df > 0 ? [0, 1, 2].map(j => sigma * Math.sqrt(Iv[j][j])) : [NaN, NaN, NaN];
+  const cAkt = mean(akt.y) - [0, 1, 2].reduce((s, j) => s + b[j] * mean(akt.X.map(r => r[j])), 0);
+  const fitE = e => e.X.map(r => Math.exp(cAkt + r.reduce((s, x, j) => s + x * b[j], 0)));
+  const fit = fitE(akt), pot = markt.potentiell;
+  // Eigenfaktor U1: Mittel der Abweichung von U1 über alle Perioden (je Periode mit eigenem Achsenabschnitt)
+  const restU1 = E.map(e => { const c = mean(e.y) - [0, 1, 2].reduce((s, j) => s + b[j] * mean(e.X.map(r => r[j])), 0); return Math.exp(e.y[0]) / Math.exp(c + e.X[0].reduce((s, x, j) => s + x * b[j], 0)) - 1; });
+  const ym = Math.exp(mean(akt.y));
+  return { c: cAkt, e: b[0], w: b[1], v: b[2], se_e: se[0], se_w: se[1], se_v: se[2], sigma, df, perioden: E.length, pq: akt.pq, wq: akt.wq, vq: akt.vq,
+    fit, rest: pot.map((p, i) => p / fit[i] - 1), rest_u1_hist: restU1, eigen: mean(restU1),
+    w_stk: b[1] * ym, v_stk: b[2] * ym, summe: pot.reduce((s, x) => s + x, 0), n: pot.length };
 }
 
 // Nachfrage U1 für gegebene Annahmen (ohne Lieferengpässe der Konkurrenz)
 export function nachfrage(stand, A, F, ms, szen = 'basis') {
   const g = szen === 'pess' ? n(A.wachstum_pess) : szen === 'opt' ? n(A.wachstum_opt) : n(A.wachstum);
   const kp = n(A.konk_preis) * (szen === 'pess' ? 1 - n(A.konk_preis_spanne) : szen === 'opt' ? 1 + n(A.konk_preis_spanne) : 1);
-  const p = n(F.preis), kw = n(A.konk_werbung), kv = n(A.konk_vertrieb);
+  const p = Math.max(1, n(F.preis)), kw = n(A.konk_werbung), kv = n(A.konk_vertrieb);
   const pq = (p + 5 * kp) / 6, wq = (n(F.werbung) + 5 * kw) / 6, vq = (n(F.vertrieb) + 5 * kv) / 6;
-  const ln = ms.c + Math.log(1 + g) + ms.e * Math.log(p / pq) + ms.w * (n(F.werbung) - wq) + ms.v * (n(F.vertrieb) - vq);
+  const lnp = Math.log(Math.min(1.3, Math.max(0.75, p / pq)));   // Schutz vor Extrapolation weit außerhalb der Daten (erlaubt sind ±5 %)
+  const ln = ms.c + Math.log(1 + g) + ms.e * lnp + ms.w * (n(F.werbung) - wq) + ms.v * (n(F.vertrieb) - vq);
   const eigen = n(A.eigenfaktor);
-  const N = Math.exp(ln) * (1 + eigen);
-  return { g, kp, pq, wq, vq, ln, roh: Math.exp(ln), eigen, N: Math.max(0, rnd(N + n(A.spillover))) };
+  const pf = szen === 'pess' ? 1 - n(A.prognose_fehler) : szen === 'opt' ? 1 + n(A.prognose_fehler) : 1;
+  const N = Math.exp(ln) * (1 + eigen) * pf;
+  return { g, kp, pq, wq, vq, lnp, ln, roh: Math.exp(ln), eigen, N: Math.max(0, rnd(N + n(A.spillover))) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -120,7 +148,7 @@ export function nachfrage(stand, A, F, ms, szen = 'basis') {
 export function standardAnnahmen(stand, N) {
   const fl = stand.fluktuation, ft = stand.fertigung, mk = stand.markt;
   const k = arr => arr.slice(1); const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
-  const ms = marktschaetzung(mk);
+  const ms = marktschaetzung(mk, stand.markt_hist);
   const nach = ft.nacharbeit[0] * 1e6 / ft.nacharbeit[1], nachVp = ft.nacharbeit_vp[0] * 1e6 / ft.nacharbeit_vp[1];
   const wa = W(ft.wa_index), waVp = W(ft.wa_index_vp);
   return {
@@ -128,12 +156,13 @@ export function standardAnnahmen(stand, N) {
     wachstum: N.wachstum[1], wachstum_pess: N.wachstum[0], wachstum_opt: N.wachstum[2],
     konk_preis: Math.round(avg(k(mk.preis)) * 1.02), konk_preis_spanne: 0.02,
     konk_werbung: +avg(k(mk.werbung)).toFixed(2), konk_vertrieb: Math.round(avg(k(mk.vertrieb))),
-    eigenfaktor: ms ? +ms.rest[0].toFixed(4) : 0,
+    eigenfaktor: ms ? +ms.eigen.toFixed(4) : 0,
+    prognose_fehler: KAL.prognose.fehler,
     spillover: 0,
     fluk_ek: fl.ek[0] / fl.ek[1], fluk_vw: fl.vw[0] / fl.vw[1], fluk_fe: fl.fe[0] / fl.fe[1], fluk_fue: fl.fue[0] / fl.fue[1], fluk_vt: fl.vt[0] / fl.vt[1],
     fehl: ft.fehlzeiten[0] / ft.fehlzeiten[1],
     motiv: W(ft.motivationsindex), quali: 1.0, lern: ft.kum_fertigung ? +Math.pow(Math.max(1, W(ft.kum_fertigung) / KAL.lern.basis), KAL.lern.exp).toFixed(3) : 1.0,
-    wa_index: +(wa + Math.max(0, wa - waVp)).toFixed(3),
+    wa_index: +wa.toFixed(3),
     nacharbeit: +(nach * Math.max(1, nach / nachVp)).toFixed(2),
   };
 }
@@ -145,9 +174,9 @@ export const ANNAHMEN = {
   wachstum_opt: ['Marktwachstum optimistisch', '%', 'regel', 'Wirtschaftsnachrichten (obere Grenze)'],
   konk_preis: ['Ø-Preis der 5 Konkurrenten in der Planperiode', 'EUR', 'schaetz', 'Schätzung: Ø der Konkurrenz in der Vorperiode + 2 % „normaler Preisanstieg“ (Lebenshaltungskosten +2 %). Nicht vorhersehbar!'],
   konk_preis_spanne: ['Spanne Konkurrenzpreis für die Szenarien ±', '%', 'schaetz', 'pessimistisch: Konkurrenz erhöht weniger, optimistisch: mehr'],
-  konk_werbung: ['Ø-Werbung der Konkurrenz', 'MEUR', 'schaetz', 'Annahme: wie P1 (TNB02)'],
-  konk_vertrieb: ['Ø-Vertriebsmitarbeiter der Konkurrenz', 'Anzahl', 'schaetz', 'Annahme: wie P1 (TNB02)'],
-  eigenfaktor: ['Eigenfaktor U1 (was das Modell bei uns nicht erklärt)', '%', 'kalib', 'Abweichung unseres potentiellen Absatzes P1 von der Modellkurve: Bekanntheit, Kundenzufriedenheit, Technologie'],
+  konk_werbung: ['Ø-Werbung der Konkurrenz', 'MEUR', 'schaetz', 'Annahme: Ø der Konkurrenz in der Vorperiode (TNB02)'],
+  konk_vertrieb: ['Ø-Vertriebsmitarbeiter der Konkurrenz', 'Anzahl', 'schaetz', 'Annahme: Ø der Konkurrenz in der Vorperiode (TNB02)'],
+  eigenfaktor: ['Eigenfaktor U1 (was das Modell bei uns nicht erklärt)', '%', 'kalib', 'Mittlere Abweichung unseres potentiellen Absatzes von der Modellkurve über alle Perioden mit Preisunterschieden (Bekanntheit, Zufriedenheit, Technologie). Schwankt zwischen den Perioden um ±1–2 %.'],
   spillover: ['Zusatznachfrage durch Lieferengpässe der Konkurrenz', 'Stück', 'schaetz', 'Handbuch S. 14: 80 % ungedeckter Nachfrage gehen an die anderen. P1 bekamen wir so ca. +1.500 Stück. Nicht planbar, daher Standard 0.'],
   fluk_fe: ['Fluktuation Fertigung', '%', 'kalib', 'Rate der Vorperiode (TNB06)'],
   fluk_ek: ['Fluktuation Einkauf', '%', 'kalib', 'Rate der Vorperiode (TNB06)'],
@@ -157,9 +186,10 @@ export const ANNAHMEN = {
   fehl: ['Fehlzeitenquote Fertigung', '%', 'kalib', 'Quote der Vorperiode (TNB03). Hängt von Motivation, PNK, Training, Umwelt, Einstellungen ab.'],
   motiv: ['Motivationsindex (Produktivitätsfaktor)', 'Index', 'kalib', 'Wert der Vorperiode (TNB03). Motivation wirkt verzögert.'],
   quali: ['Personalqualifizierungsindex', 'Index', 'kalib', 'Bei 1.000 €/MA Training bisher immer 1,000. Wirkung anderer Trainingsbudgets ist nicht bekannt.'],
-  lern: ['Produktivitätsindex II (Lernkurve)', 'Index', 'kalib', 'Bisher 1,000. Steigt mit der kumulierten Fertigung, Größe unbekannt → vorsichtig 1,000.'],
-  wa_index: ['Wertanalyseindex P2', 'Index', 'kalib', 'Letzter Index + letzte Veränderung (P0 1,00 → P1 1,02 bei je 1,0 MEUR). Bedarf Einsatzstoffe = Fertigung / Index.'],
-  nacharbeit: ['Nacharbeit je Stück', 'EUR', 'kalib', 'P1-Wert, mit halbem Anstieg der Vorperiode fortgeschrieben (Technologie, Ökologie, Wertanalyse steigen → mehr Nacharbeit)'],
+  lern: ['Produktivitätsindex II (Lernkurve)', 'Index', 'kalib', '(kumulierte Fertigung / 40.000)^0,02 (P1 1,000, P2 1,014; nur 2 Punkte).'],
+  prognose_fehler: ['Prognoseunsicherheit Nachfrage ±', 'Anteil', 'kalib', 'Breite des Pessimist/Optimist-Bandes auf die Nachfrage, zusätzlich zu Wachstum und Konkurrenzpreis. Aus dem Rückwärtstest der Regression (Ø-Abweichung 5,2 %).'],
+  wa_index: ['Wertanalyseindex zu Beginn der Periode', 'Index', 'ist', 'Index Ende Vorperiode (TNB04). Die Ausgabe der Planperiode (Feld Wertanalyse) kommt oben drauf: +0,02 je MEUR (P0→P1→P2, nur bei 1,0 MEUR beobachtet). Bedarf Einsatzstoffe = Fertigung / Index.'],
+  nacharbeit: ['Nacharbeit je Stück', 'EUR', 'kalib', 'Wert der Vorperiode, bei steigender Nacharbeit mit dem gleichen Anstieg fortgeschrieben. Mehr Wertanalyse, Technologie oder Ökologie erhöht sie laut Handbuch (S. 24), Größe unbekannt und nicht modelliert.'],
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -172,7 +202,7 @@ export function rechne(stand, N, F, A, opt = {}) {
   const V = k => E[k].v;
   const B = stand.bilanz, L = stand.lager, P = stand.personal, ft = stand.fertigung;
   const per = stand.periode + 1;
-  const ms = marktschaetzung(stand.markt);
+  const ms = marktschaetzung(stand.markt, stand.markt_hist);
 
   // --- Eingaben als Einträge (damit sie im Rechenweg verlinkt werden können)
   const ein = (k, t, u, v) => def('F_' + k, t, u, n(v), { s: 'ein', q: 'Entscheidungsformular P' + per });
@@ -266,13 +296,13 @@ export function rechne(stand, N, F, A, opt = {}) {
   const mf = ms || { c: Math.log(pv0), e: -2.5, w: 2000 / pv0, v: 200 / pv0 };
   const nb = nachfrage(stand, A, F, mf, 'basis');
   def('M_konkpreis', 'Ø-Marktpreis P' + per + ' (alle 6, inkl. uns)', 'EUR', nb.pq, { s: 'schaetz', d: ['F_preis', 'A_konk_preis'], f: `(${fz(n(F.preis))} + 5 × ${fz(nb.kp)}) / 6` });
-  def('M_elast', 'Preiselastizität (aus Marktdaten P' + stand.periode + ')', '', mf.e, { s: 'kalib', q: 'Regression über die 6 Unternehmen im TNB02 (Reiter Nachfrage)', f: `${fz(mf.e, 2)}: 1 % teurer als der Markt ≈ ${fz(-mf.e, 1)} % weniger Nachfrage` });
+  def('M_elast', 'Preiselastizität (aus Marktdaten P' + stand.periode + ')', '', mf.e, { s: 'kalib', q: `Regression über die 6 Unternehmen im TNB02, ${mf.perioden} Perioden gemeinsam (Reiter Nachfrage); Standardfehler ±${fz(mf.se_e, 2)}`, f: `${fz(mf.e, 2)}: 1 % teurer als der Markt ≈ ${fz(-mf.e, 1)} % weniger Nachfrage` });
   def('M_werbe', 'Wirkung Werbung (aus Marktdaten)', 'Stück/MEUR', ms ? ms.w_stk : 0, { s: 'kalib', q: 'Regression TNB02. Handbuch S. 12 sagt ca. +2.000 Stück je MEUR.', f: ms ? `ca. ${fz(ms.w_stk)} Stück je MEUR mehr als der Marktdurchschnitt` : '' });
   def('M_vertr', 'Wirkung Vertrieb (aus Marktdaten)', 'Stück/MA', ms ? ms.v_stk : 0, { s: 'kalib', q: 'Regression TNB02. Handbuch S. 13 sagt ca. +200 Stück je Mitarbeiter.', f: ms ? `ca. ${fz(ms.v_stk)} Stück je Mitarbeiter mehr als der Marktdurchschnitt` : '' });
   const nachfrageM = def('nachfrage_modell', 'Nachfrage Markt 1 (Modell, Basis)', 'Stück', nb.N, { s: 'schaetz',
     d: ['A_wachstum', 'M_konkpreis', 'M_elast', 'M_werbe', 'M_vertr', 'F_preis', 'F_werbung', 'F_vertrieb', 'A_konk_werbung', 'A_konk_vertrieb', 'A_eigenfaktor', 'A_spillover'],
     q: 'Eigene Schätzung aus TNB02 + Wirtschaftsnachrichten',
-    f: `exp( ${fz(mf.c, 3)} [Ø-Firma P${stand.periode}] + ln(1 + ${fp(nb.g)}) [Wachstum] ${mf.e * Math.log(n(F.preis) / nb.pq) >= 0 ? '+' : '−'} ${fz(Math.abs(mf.e * Math.log(n(F.preis) / nb.pq)), 3)} [Preis ${fz(n(F.preis))} vs. Ø ${fz(nb.pq)}] ${mf.w * (n(F.werbung) - nb.wq) >= 0 ? '+' : '−'} ${fz(Math.abs(mf.w * (n(F.werbung) - nb.wq)), 3)} [Werbung] ${mf.v * (n(F.vertrieb) - nb.vq) >= 0 ? '+' : '−'} ${fz(Math.abs(mf.v * (n(F.vertrieb) - nb.vq)), 3)} [Vertrieb] ) × (1 ${nb.eigen >= 0 ? '+' : '−'} ${fp(Math.abs(nb.eigen))}) [Eigenfaktor] + ${fz(n(A.spillover))} [Spillover] = ${fz(nb.N)}`,
+    f: `exp( ${fz(mf.c, 3)} [Ø-Firma P${stand.periode}] + ln(1 + ${fp(nb.g)}) [Wachstum] ${mf.e * nb.lnp >= 0 ? '+' : '−'} ${fz(Math.abs(mf.e * nb.lnp), 3)} [Preis ${fz(n(F.preis))} vs. Ø ${fz(nb.pq)}] ${mf.w * (n(F.werbung) - nb.wq) >= 0 ? '+' : '−'} ${fz(Math.abs(mf.w * (n(F.werbung) - nb.wq)), 3)} [Werbung] ${mf.v * (n(F.vertrieb) - nb.vq) >= 0 ? '+' : '−'} ${fz(Math.abs(mf.v * (n(F.vertrieb) - nb.vq)), 3)} [Vertrieb] ) × (1 ${nb.eigen >= 0 ? '+' : '−'} ${fp(Math.abs(nb.eigen))}) [Eigenfaktor] + ${fz(n(A.spillover))} [Spillover] = ${fz(nb.N)}`,
     n: 'Nicht enthalten: Kundenzufriedenheit (sinkt bei Preiserhöhung), Bekanntheit/CI, Technologie- und Ökologieabstand zur Konkurrenz, Lieferengpässe der anderen.' });
   const np = nachfrage(stand, A, F, mf, 'pess').N, no = nachfrage(stand, A, F, mf, 'opt').N;
   def('nachfrage_pess', 'Nachfrage pessimistisch', 'Stück', np, { s: 'schaetz', d: ['nachfrage_modell', 'A_wachstum_pess', 'A_konk_preis_spanne'], f: `Wachstum ${fp(n(A.wachstum_pess))}, Konkurrenzpreis ${fz(nb.kp * (1 - n(A.konk_preis_spanne)))} €` });
@@ -299,8 +329,9 @@ export function rechne(stand, N, F, A, opt = {}) {
   const feEnd = def('fe_lager_end', 'Fertigprodukte Lager Ende', 'Stück', verf - feAbg, { d: ['verfuegbar', 'absatz', 'ga_lief'], f: `${fz(verf)} − ${fz(absatz)} − ${fz(gaL)}` });
 
   // =========================== MATERIAL ===========================
-  const bedarf = def('es_bedarf', 'Bedarf Einsatzstoffe', 'Einheiten', Math.round(fertIst / n(A.wa_index)), { s: 'kalib', d: ['fert', 'A_wa_index'], q: 'Handbuch S. 17: Bedarf = Fertigung × 100 / Wertanalyseindex',
-    f: `${fz(fertIst)} / ${fz(n(A.wa_index), 3)}`, n: 'Probe P1: 40.500 / 1,02 = 39.706 = TNB05.' });
+  const waEff = def('wa_eff', 'Wertanalyseindex dieser Periode', 'Index', n(A.wa_index) + KAL.wa.k * n(F.wa), { s: Math.abs(n(F.wa) - 1) < 1e-9 ? 'kalib' : 'schaetz', d: ['F_wa', 'A_wa_index'], f: `${fz(n(A.wa_index), 3)} (Index Ende Vorperiode) + ${fz(KAL.wa.k, 2)} × ${fz(n(F.wa), 2)} MEUR`, q: KAL.wa.q });
+  const bedarf = def('es_bedarf', 'Bedarf Einsatzstoffe', 'Einheiten', Math.round(fertIst / waEff), { s: 'kalib', d: ['fert', 'wa_eff'], q: 'Handbuch S. 17: Bedarf = Fertigung × 100 / Wertanalyseindex',
+    f: `${fz(fertIst)} / ${fz(waEff, 3)}`, n: 'Probe P1: 40.500 / 1,02 = 39.706 = TNB05.' });
   const esAnf = W(L.es_menge), esAnfW = W(L.es_wert);
   def('es_anf', 'Einsatzstoffe Lager Anfang', 'Einheiten', esAnf, { s: 'ist', q: Q(L.es_menge) + ', Wert ' + fm(esAnfW) });
   const ek = n(F.einkauf), st = r('staffel'); let si = 0; st.forEach((s, i) => { if (ek >= s) si = i; });
@@ -511,7 +542,7 @@ export function szenarien(stand, N, F, A) {
 
 // Preis, bei dem die Basis-Nachfrage genau die verfügbare Menge trifft
 export function preisFuerMenge(stand, N, F, A, menge) {
-  const ms = marktschaetzung(stand.markt); if (!ms) return null;
+  const ms = marktschaetzung(stand.markt, stand.markt_hist); if (!ms) return null;
   let lo = 1500, hi = 6000;
   for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; const d = nachfrage(stand, A, { ...F, preis: m }, ms).N; if (d > menge) lo = m; else hi = m; }
   return Math.round(hi);

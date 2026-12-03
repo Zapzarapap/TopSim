@@ -2,8 +2,10 @@
 // und die Planperiode. Aufruf: node tools/pruefen.mjs [Backtest-Periode, Standard: neueste mit Ist] [Planperiode]
 import fs from 'fs';
 import * as M from '../modell.js';
-const lade = f => JSON.parse(fs.readFileSync(new URL('../daten/' + f, import.meta.url)));
-const per = lade('perioden.json');
+const lade0 = f => JSON.parse(fs.readFileSync(new URL('../daten/' + f, import.meta.url)));
+// Stand einer Periode samt früheren Marktberichten (für die gepoolte Regression), wie in der App
+const lade = f => { const m = /^stand_p(\d+)\.json$/.exec(f); const s = lade0(f); if (m) s.markt_hist = Array.from({ length: +m[1] }, (_, i) => lade0(`stand_p${i}.json`).markt); return s; };
+const per = lade0('perioden.json');
 const nrn = Object.keys(per).filter(k => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b);
 const BT = +process.argv[2] || Math.max(...nrn.filter(k => per[k].ist));
 const PL = +process.argv[3] || nrn[nrn.length - 1];

@@ -35,3 +35,13 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 - Verlust aus Anlagenverkauf steht in der GuV unter Sonstigem Aufwand (nicht zahlungswirksam), im Cashflow-Statement als Abgang zum Buchwert.
 - Annahmen ohne Beleg in den P3-Nachrichten (Marktwachstum, Einsatzstoffpreise, Zinsen, Anlagenpreis Typ C 30 MEUR, Lieferung der Ausschreibung in P4) sind in `perioden.json` als Text vermerkt und im Reiter Wirtschaftsnachrichten sichtbar.
 - Neuentwicklung Gen. 2: Formularfelder (F&E-Personal, Ökologie, Wertanalyse Gen. 2), deren Kosten und ein Reiter mit Anforderung, Dauer (lineare Schätzung aus 170–180 Mannjahren) und Kostenvergleich Gen. 1/Gen. 2. Der Markteffekt der Einführung ist nicht im Modell.
+
+
+## Bereinigung 03.12.2026 (Genauigkeit)
+- **Nachfrage-Regression gepoolt:** P1 und P2 gemeinsam, je Periode eigener Achsenabschnitt (Marktwachstum), gemeinsame Steigungen mit Standardfehlern. Einzelperioden schwanken stark (Preiselastizität P1 −3,8, P2 −1,3 wegen fast gleicher Preise), gepoolt −3,6 ± 0,7. Frühere Marktberichte werden über `stand.markt_hist` geladen (App und Tests).
+- **Prognoseband:** Pessimist/Optimist enthalten jetzt zusätzlich ±5 % (`prognose_fehler`, aus dem Rückwärtstest P1-Modell → P2: 5,2 % Ø-Abweichung, bei uns −9 %).
+- **Marktwachstum P3** auf 3 / 6 / 8 % gesenkt (P2: Nachrichten +6–10 %, tatsächlich +5,8 %).
+- **Wertanalyse-Index** hängt jetzt am Formularfeld: Index = Index Ende Vorperiode + 0,02 × MEUR (nur bei 1,0 MEUR beobachtet, sonst linear hochgerechnet und als Schätzung markiert). Die Nacharbeitswirkung höherer Wertanalyse ist weiterhin nicht modelliert.
+- **Absicherung:** `interp` hängt nicht mehr bei NaN; Preis wird im Nachfragemodell auf 0,75–1,3 × Marktpreis begrenzt; Warnungen bei Preis außerhalb ±5 %, Preis 0 und kurzfristigem Kredit über Eigenkapital.
+- **Tests:** `node tools/test.mjs` prüft Bilanz und Datenkonsistenz, Backtests mit Toleranzen, Richtung der Nachfragewirkung, Stressfälle (Exit-Code 1 bei Fehler).
+- **Bekannte Lücken:** Einarbeitung bei sehr hohem Neuanteil (über ca. 17 %) ist extrapoliert; Ökologie/Technologie/Gen. 2 wirken nicht auf die Nachfrage; der Zins über Eigenkapital-Höhe ist unbekannt.
