@@ -412,7 +412,7 @@ function aus() {
   const b = res, gebot = +F.aus_preis, Q = N.ausschreibung_menge, stf = [0, 30000, 50000, 70000];
   const tot = b.v('es_bedarf') + Q, ti = stf.reduce((i, x, j) => tot >= x ? j : i, 0);
   const es = N.es_preise[ti] / b.v('wa_eff'), lohnStk = N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / b.v('produktivitaet');
-  const varK = es + N.betriebsstoff + lohnStk + +A.nacharbeit;
+  const varK = es + N.betriebsstoff + lohnStk + b.v('nach_stk');
   const hk = b.v('hk_stk');
   const techR = stand.markt.technologie.filter(x => x > stand.markt.technologie[0]).length;
   const frei = b.v('kap_anl') - b.v('fert');
@@ -423,7 +423,7 @@ function aus() {
   <tr><td>Einsatzstoffe (${fz(N.es_preise[ti])} € bei Gesamtbezug ${fz(tot)} Einheiten / WA-Index ${fz(b.v('wa_eff'), 2)})</td><td>${fz(es, 0)} €</td><td>${mio(es)} MEUR</td></tr>
   <tr><td>Betriebsstoffe</td><td>${fz(N.betriebsstoff)} €</td><td>${mio(N.betriebsstoff)} MEUR</td></tr>
   <tr><td>Fertigungslohn inkl. PNK und Pension (${fz(N.gehalt.fe)} € × ${fz(1 + F.pnk / 100 + 0.05, 2)} / ${fz(b.v('produktivitaet'), 1)} Stk)</td><td>${fz(lohnStk, 0)} €</td><td>${mio(lohnStk)} MEUR</td></tr>
-  <tr><td>Nacharbeit</td><td>${fz(+A.nacharbeit, 0)} €</td><td>${mio(+A.nacharbeit)} MEUR</td></tr>
+  <tr><td>Nacharbeit</td><td>${fz(b.v('nach_stk'), 0)} €</td><td>${mio(b.v('nach_stk'))} MEUR</td></tr>
   <tr class="summe"><td>Variable Kosten (Untergrenze, wenn Kapazität frei ist)</td><td>${fz(varK, 0)} €</td><td>${mio(varK)} MEUR</td></tr>
   <tr><td>Herstellkosten je Stück P${PLAN} (inkl. Fixkosten, Basis)</td><td>${fz(hk, 0)} €</td><td></td></tr>
   <tr><td>Selbstkosten je Stück P${PLAN} (Basis)</td><td>${fz(b.v('sk_stk'), 0)} €</td><td></td></tr>
@@ -434,7 +434,9 @@ function aus() {
 
 function gen2() {
   const nw = stand.neuentwicklung, G = N.gen2, b = res, t2 = +F.tech2 || 0;
-  const mj = nw.mannjahre[0], proMJ = (nw.tech_ziel - nw.tech[0]) / mj;
+  const mj = nw.mannjahre[0], proMJ = nw.pro_mj ? nw.pro_mj[0] : (nw.tech_ziel - nw.tech[0]) / mj;
+  const gen1T = stand.fertigung.tech_index[0], gen1O = stand.fertigung.oeko_index[0], gen1W = stand.fertigung.wa_index[0];
+  const zielT = Math.max(nw.tech_ziel, gen1T), bedMA = Math.max(0, Math.ceil((zielT + 0.01 - nw.tech[0]) / proMJ));
   const kostMA = N.gehalt.fue * (1 + F.pnk / 100 + 0.05);
   const gen1 = { es: N.es_preise[2] / b.v('wa_eff'), bs: N.betriebsstoff, lohn: N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / 45 };
   const gen2 = { es: G.es_preise[2] / G.es_einheiten, bs: G.betriebsstoff, lohn: N.gehalt.fe * (1 + F.pnk / 100 + 0.05) / G.ma_prod };
@@ -443,15 +445,17 @@ function gen2() {
   <div class="warnbox"><b>Im Modell ist nur der Aufwand der Entwicklung</b> (Personal, Ökologie, Wertanalyse Gen. 2). Der Markteffekt der Einführung (Neuerungseffekt, Wegfall von Gen. 1, Verschrottung des Lagers) ist nicht berechenbar. Die Fortschrittsrechnung unten ist eine lineare Schätzung aus einer einzigen Angabe.</div>
   <h2>Stand und Anforderung</h2>
   <table><tr><th></th><th>Gen. 2 jetzt</th><th>Gen. 1 jetzt</th><th>nötig für Einführung</th></tr>
-  <tr><td>Technologieindex</td><td>${fz(nw.tech[0], 1)}</td><td>${fz(stand.fertigung.tech_index[0], 2)}</td><td>mind. ${fz(nw.tech_ziel, 0)} und über Gen. 1 (Gen. 1 steigt weiter)</td></tr>
+  <tr><td>Technologieindex</td><td>${fz(nw.tech[0], 2)}</td><td>${fz(stand.fertigung.tech_index[0], 2)}</td><td>mind. ${fz(nw.tech_ziel, 0)} und über Gen. 1 (Gen. 1 steigt weiter)</td></tr>
   <tr><td>Ökologieindex</td><td>${fz(nw.oeko[0], 1)}</td><td>${fz(stand.fertigung.oeko_index[0], 2)}</td><td>über Gen. 1</td></tr>
   <tr><td>Wertanalyseindex</td><td>${fz(nw.wa[0], 2)}</td><td>${fz(stand.fertigung.wa_index[0], 2)}</td><td>über Gen. 1</td></tr></table>
   <h2>Aufwand und Dauer (Schätzung)</h2>
   <table><tr><th>Größe</th><th>Wert</th></tr>
-  <tr><td>Entwicklungsaufwand laut Text</td><td>${fz(mj)} Mannjahre (170–180) für 80 → ${fz(nw.tech_ziel, 0)} Punkte, also ${fz(proMJ, 3)} Punkte je Mannjahr</td></tr>
-  <tr><td>Dauer bei ${fz(t2 || 88)} F&E-Mitarbeitern zusätzlich zu den ${fz(+F.tech)} für Gen. 1</td><td>${fz(mj / (t2 || 88), 1)} Perioden → Einführung frühestens P${Math.max(nw.einfuehrung_fruehestens, PLAN + Math.ceil(mj / (t2 || 88)))}</td></tr>
+  <tr><td>Entwicklungsleistung</td><td>${fz(proMJ, 3)} Punkte je F&E-Mitarbeiter und Periode (${nw.pro_mj ? 'beobachtet in P3: 150 MA → +15,65' : 'Textwert: 170–180 Mannjahre für 80 → 100'}; bei vielen Mitarbeitern eher weniger)</td></tr>
+  <tr><td>Technologie fehlt bis über Gen. 1 (${fz(zielT, 2)})</td><td>${fz(Math.max(0, zielT - nw.tech[0]), 2)} Punkte, also etwa ${fz(bedMA)} F&E-Mitarbeiter in einer Periode</td></tr>
+  ${nw.oeko_je_meur ? `<tr><td>Ökologie fehlt bis über Gen. 1 (${fz(gen1O, 2)})</td><td>${fz(Math.max(0, gen1O - nw.oeko[0]), 2)} Punkte, also etwa ${fz(Math.max(0, gen1O + 0.01 - nw.oeko[0]) / nw.oeko_je_meur[0], 1)} MEUR (P3: 9 MEUR → +21,45)</td></tr>` : ''}
+  ${nw.wa_je_meur ? `<tr><td>Wertanalyse fehlt bis über Gen. 1 (${fz(gen1W, 2)})</td><td>${fz(Math.max(0, gen1W - nw.wa[0]), 3)}, also etwa ${fz(Math.max(0, gen1W + 0.005 - nw.wa[0]) / nw.wa_je_meur[0], 1)} MEUR (P3: 4 MEUR → +0,13)</td></tr>` : ''}
   <tr><td>Personalkosten je Periode für ${fz(t2 || 88)} MA (${fz(N.gehalt.fue)} € × ${fz(1 + F.pnk / 100 + 0.05, 2)})</td><td>${fz((t2 || 88) * kostMA / 1e6, 2)} MEUR (+ ${fz((t2 || 88) * N.einstellung / 1e6, 2)} MEUR Einstellung einmalig)</td></tr>
-  ${t2 > 0 ? `<tr class="summe"><td>Euer Formular: Technologieindex Gen. 2 am Ende P${PLAN} (Schätzung)</td><td>${fz(b.v('g2_tech'), 1)}</td></tr>` : ''}</table>
+  ${t2 > 0 ? `<tr class="summe"><td>Euer Formular: Gen. 2 am Ende P${PLAN} (Schätzung): Technologie / Ökologie / Wertanalyse</td><td>${fz(b.v('g2_tech'), 1)} / ${b.E.g2_oeko ? fz(b.v('g2_oeko'), 1) : '–'} / ${b.E.g2_wa ? fz(b.v('g2_wa'), 2) : '–'}</td></tr>` : ''}</table>
   <h2>Gen. 1 gegenüber Gen. 2 (Variable Kosten je Stück, grob)</h2>
   <table><tr><th></th><th>Gen. 1</th><th>Gen. 2</th></tr>
   <tr><td>Kapazitätseinheiten je Gerät</td><td>1,0</td><td>${fz(G.kap_einheiten, 1)} (ca. +11 % Stück je Anlage)</td></tr>
@@ -467,6 +471,7 @@ let _bt;
 function bt() { if (!_bt) { const p = perioden[BTP]; const AB = { ...M.standardAnnahmen(standB, p.nachrichten), absatz_fix: p.ist.absatz }; _bt = { r: M.rechne(standB, p.nachrichten, p.entscheidung, AB), A: AB }; } return _bt; }
 const BT_GRUND = {
   1: { fe_fluk: 'Fluktuationsrate P0 (6,0 %) statt P1 (5,6 %)', fe_fehl: 'Fehlzeitenquote P0 (5,5 %) statt 4,5 %', produktivitaet: 'Motivationsindex war Ende P0 noch 1,000; P1 dann 1,013', ausl_pers: 'Folge von Fehlzeiten und Produktivität', k_es: 'Wertanalyseindex: aus P0 nicht absehbar, dass er auf 1,02 steigt', k_lohn: 'Personalbestand 3 MA daneben', k_nach: 'Nacharbeit je Stück stieg von 30,75 € auf 34,57 €', k_lager: 'Folge des Einsatzstoffverbrauchs' },
+  3: { fe_fluk: 'Fluktuationsrate P2 (5,1 %) statt P3 (5,5 %)', fe_end: 'Folge der Fluktuation', fe_fehl: 'Fehlzeitenquote P2 (3,5 %) statt P3 (3,7 %); Personalaufbau um 40 % erhöht sie, nicht beziffert', fe_einsetzbar: 'Folge von Fluktuation und Fehlzeiten', produktivitaet: 'Motivationsindex fiel von 1,025 auf 1,016; Einarbeitung (39,8 % neue MA) aus 4 Punkten, der letzte nur aus P3 selbst', ausl_pers: 'Folge von Fehlzeiten und Produktivität', p_ek_end: 'Höherer Technologieindex verlangt mehr Einkaufspersonal (Handbuch S. 25), nicht beziffert', k_lohn: 'Folge der Personalbestände', hk_stk: 'Folge von Lohn und Nacharbeit', k_nach: 'Nacharbeit je Stück: Basis + 51,6 € × Anteil neuer MA, aus P1–P3 kalibriert (P3 selbst ist darin enthalten, also kein unabhängiger Test)' },
   2: { fe_fluk: 'Fluktuationsrate P1 (5,6 %) statt P2 (5,1 %)', fe_end: 'Folge der Fluktuation', fe_fehl: 'Fehlzeitenquote P1 (4,5 %) statt P2 (3,5 %): ließ sich nicht vorhersehen', fe_einsetzbar: 'Folge von Fluktuation und Fehlzeiten', produktivitaet: 'Motivationsindex war Ende P1 1,013, in P2 dann 1,025', ausl_pers: 'Folge von Fehlzeiten und Produktivität', p_ek_end: 'Höherer Technologieindex verlangt mehr Einkaufspersonal (Handbuch S. 25), nicht beziffert: +2 MA', k_lohn: 'Folge der Personalbestände (Fertigung −4, Einkauf −2)', k_eek: 'Folge der Personalbewegungen', k_pnk: 'Folge der Löhne', k_nach: 'Nacharbeit je Stück stieg von 34,57 € auf 39,77 € (Modell: Anstieg der Vorperiode fortgeschrieben)', hk_stk: 'Folge von Lohn und Nacharbeit', umw_ind: 'Folge des Verbrauchs und der Ökologie' },
 }[BTP] || {};
 function backtest() {

@@ -45,3 +45,12 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 - **Absicherung:** `interp` hängt nicht mehr bei NaN; Preis wird im Nachfragemodell auf 0,75–1,3 × Marktpreis begrenzt; Warnungen bei Preis außerhalb ±5 %, Preis 0 und kurzfristigem Kredit über Eigenkapital.
 - **Tests:** `node tools/test.mjs` prüft Bilanz und Datenkonsistenz, Backtests mit Toleranzen, Richtung der Nachfragewirkung, Stressfälle (Exit-Code 1 bei Fehler).
 - **Bekannte Lücken:** Einarbeitung bei sehr hohem Neuanteil (über ca. 17 %) ist extrapoliert; Ökologie/Technologie/Gen. 2 wirken nicht auf die Nachfrage; der Zins über Eigenkapital-Höhe ist unbekannt.
+
+
+## P3 eingepflegt (07.12.2026)
+- `stand_p3.json` aus dem Sammelbericht P3; `perioden.json`: echte Entscheidungen und Ist-Werte P3, Nachrichten und Vorbelegung P4 (`#p4`).
+- **Kalibrierung mit P3:** Einarbeitungsindex jetzt als Tabelle über 4 Punkte (39,8 % neue MA → 0,933, Kurve flacht ab). Nacharbeit je Stück = Basis + 51,6 € × Anteil neuer MA (statt Trendfortschreibung). Planungsqualität: Abzug für EKR und Cashflow wächst überproportional. Marktforschungsbericht kostet 0,25 MEUR.
+- **Backtest P3** (Stand P2 + echte Entscheidungen): Periodenüberschuss −2,72 statt −2,47 MEUR, Kasse exakt. Teile sind an P3 kalibriert, also nicht unabhängig.
+- **Regression:** 3 Perioden gepoolt, Preiselastizität −3,0 ± 0,5. Unabhängiger Test P1+P2 → P3: Reststreuung 3,2 % je Firma, bei uns 4–5 % zu hoch (in P2 waren es 9 % zu niedrig, daher das ±5-%-Band).
+- **Gen. 2:** Der Fortschritt wird aus P3 kalibriert (150 F&E-MA → Technologie +15,65, 9 MEUR → Ökologie +21,45, 4 MEUR → Wertanalyse +0,13).
+- **P4 noch nicht im Modell:** Markt 2 (neuer Markt, FCU, Wechselkurs 1,50, Transport 75 €), Relaunch Gen. 1 (2 MEUR). Dafür fehlen die Formularfelder.

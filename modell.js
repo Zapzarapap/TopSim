@@ -57,9 +57,11 @@ export const KAL = {
   prognose: { fehler: 0.05, q: 'Test P1-Schätzung → P2-Potential: Abweichung je Firma im Mittel 5,2 % (bei uns −9 %). Gepoolte Schätzung P1+P2: Reststreuung 3,2 %. Wird als ±-Band auf die Nachfrage in Pessimist/Optimist gelegt.' },
   wa: { k: 0.02, q: 'Wertanalyseindex: P0 1,00 → P1 1,02 → P2 1,04, je 1,0 MEUR Beratung (+0,02 je MEUR). Nur dieser eine Ausgabenwert beobachtet, andere Werte linear hochgerechnet.' },
   lern: { basis: 40000, exp: 0.02, q: 'Produktivitätsindex II: P1 (40.000 kum.) 1,000; P2 (80.500 kum.) 1,014 → (kum / 40.000)^0,02, nur 2 Datenpunkte' },
-  einarb: { schwelle: 0.0586, k: 0.256, exp: 0.84, q: 'P0: 5,86 % neue MA → Index 1,000; P1: 8,22 % → 0,989; P2: 17,16 % → 0,959. Potenzkurve durch diese 3 Punkte: 1 − 0,256 × (Anteil − 5,86 %)^0,84. Darüber hinaus extrapoliert.' },
+  einarb: { x: [0.0586, 0.0822, 0.1716, 0.3984], y: [1, 0.989, 0.959, 0.933], steigung_ende: -0.115, minimum: 0.85, q: 'Einarbeitungsindex je Anteil neuer MA (TNB03): P0 5,86 % → 1,000; P1 8,22 % → 0,989; P2 17,16 % → 0,959; P3 39,84 % → 0,933. Linear dazwischen (Kurve flacht ab). Über 40 % mit der letzten Steigung (−0,115) extrapoliert.' },
+  nach: { b: 51.6, q: 'Nacharbeit je Stück (EUR) = Basis (Indizes) + 51,6 € × Anteil neuer MA: P1 34,57 €, P2 39,77 €, P3 51,48 € bei 8,2 / 17,2 / 39,8 % neuer MA (Steigung P1→P2 58, P2→P3 52 € je 100 %). Die Basis liegt bei ca. 30–31 € (Technologie, Ökologie, Wertanalyse ändern sie in der Größe nicht bekannt).' },
   umwelt: { a: 1.3128, b: 0.737, q: 'Verbesserung = 1,313 × (kumulierte Umweltinvestition)^0,737. Exakt durch P0 (1,5 MEUR → 1,77 Punkte) und P1 (3,0 MEUR → 2,95 Punkte), also abnehmender Nutzen.' },
-  pq_ocf: { k: 2.4, q: 'TNB17 P1: 12,48 MEUR Abweichung → 70,09 Punkte, also etwa 2,4 Punkte Abzug je MEUR (1 Datenpunkt)' },
+  pq_ocf: { a: 0.595, b: 0.1444, q: 'TNB17: Abzug in Punkten = 0,595 × d + 0,144 × d² (d = Abweichung in MEUR). Aus P1 (12,48 → 29,9), P3 (8,2 → 14,6), P2 (0,63 → 0,6): wächst überproportional.' },
+  pq_ekr: { b: 0.017, q: 'Abzug = d + 0,017 × d² (d = Abweichung in %-Punkten); P3: 6,03 → 6,65 Punkte.' },
 };
 
 const n = v => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
@@ -149,7 +151,7 @@ export function standardAnnahmen(stand, N) {
   const fl = stand.fluktuation, ft = stand.fertigung, mk = stand.markt;
   const k = arr => arr.slice(1); const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
   const ms = marktschaetzung(mk, stand.markt_hist);
-  const nach = ft.nacharbeit[0] * 1e6 / ft.nacharbeit[1], nachVp = ft.nacharbeit_vp[0] * 1e6 / ft.nacharbeit_vp[1];
+  const nach = ft.nacharbeit[0] * 1e6 / ft.nacharbeit[1];
   const wa = W(ft.wa_index), waVp = W(ft.wa_index_vp);
   return {
     absatz_fix: '',
@@ -163,7 +165,7 @@ export function standardAnnahmen(stand, N) {
     fehl: ft.fehlzeiten[0] / ft.fehlzeiten[1],
     motiv: W(ft.motivationsindex), quali: 1.0, lern: ft.kum_fertigung ? +Math.pow(Math.max(1, W(ft.kum_fertigung) / KAL.lern.basis), KAL.lern.exp).toFixed(3) : 1.0,
     wa_index: +wa.toFixed(3),
-    nacharbeit: +(nach * Math.max(1, nach / nachVp)).toFixed(2),
+    nacharbeit: +(nach - KAL.nach.b * (ft.neu_anteil ? W(ft.neu_anteil) : 0)).toFixed(2),
   };
 }
 
@@ -189,7 +191,7 @@ export const ANNAHMEN = {
   lern: ['Produktivitätsindex II (Lernkurve)', 'Index', 'kalib', '(kumulierte Fertigung / 40.000)^0,02 (P1 1,000, P2 1,014; nur 2 Punkte).'],
   prognose_fehler: ['Prognoseunsicherheit Nachfrage ±', 'Anteil', 'kalib', 'Breite des Pessimist/Optimist-Bandes auf die Nachfrage, zusätzlich zu Wachstum und Konkurrenzpreis. Aus dem Rückwärtstest der Regression (Ø-Abweichung 5,2 %).'],
   wa_index: ['Wertanalyseindex zu Beginn der Periode', 'Index', 'ist', 'Index Ende Vorperiode (TNB04). Die Ausgabe der Planperiode (Feld Wertanalyse) kommt oben drauf: +0,02 je MEUR (P0→P1→P2, nur bei 1,0 MEUR beobachtet). Bedarf Einsatzstoffe = Fertigung / Index.'],
-  nacharbeit: ['Nacharbeit je Stück', 'EUR', 'kalib', 'Wert der Vorperiode, bei steigender Nacharbeit mit dem gleichen Anstieg fortgeschrieben. Mehr Wertanalyse, Technologie oder Ökologie erhöht sie laut Handbuch (S. 24), Größe unbekannt und nicht modelliert.'],
+  nacharbeit: ['Nacharbeit je Stück ohne Einarbeitungsanteil', 'EUR', 'kalib', 'Wert der Vorperiode abzüglich 51,6 € × Anteil neuer MA der Vorperiode. Dazu kommen 51,6 € × Anteil neuer MA der Planperiode. Mehr Technologie, Ökologie oder Wertanalyse erhöht die Basis laut Handbuch (S. 24), Größe unbekannt und nicht modelliert.'],
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -228,8 +230,10 @@ export function rechne(stand, N, F, A, opt = {}) {
   const einsetzbar = def('fe_einsetzbar', 'Einsetzbares Personal', 'MA', endFe - fehl, { d: ['fe_end', 'fe_fehl'], f: `${fz(endFe)} − ${fz(fehl)}`, q: 'TNB03: Personalbestand − Fehlzeiten' });
   const neuQ = anfFe === 0 ? 0 : Math.max(0, pfe) / anfFe;
   def('fe_neuquote', 'Anteil neuer Mitarbeiter', '%', neuQ * 100, { d: ['F_pers_fe', 'fe_anf'], f: `${fz(Math.max(0, pfe))} / ${fz(anfFe)} = ${fp(neuQ, 2)}`, q: 'TNB03: Neue Mitarbeiter in % des Anfangsbestands' });
-  const einarb = def('idx_einarb', 'Einarbeitungsindex', 'Index', 1 - KAL.einarb.k * Math.pow(Math.max(0, neuQ - KAL.einarb.schwelle), KAL.einarb.exp), { s: 'kalib', d: ['fe_neuquote'],
-    f: `1 − ${fz(KAL.einarb.k, 3)} × max(0; ${fp(neuQ, 2)} − ${fp(KAL.einarb.schwelle, 2)})^${fz(KAL.einarb.exp, 2)}`, q: KAL.einarb.q });
+  const eX = KAL.einarb.x, eY = KAL.einarb.y, eN = eX.length - 1;
+  const einarbW = neuQ <= eX[0] ? 1 : neuQ >= eX[eN] ? Math.max(KAL.einarb.minimum, eY[eN] + KAL.einarb.steigung_ende * (neuQ - eX[eN])) : interp(neuQ, { x: eX, y: eY });
+  const einarb = def('idx_einarb', 'Einarbeitungsindex', 'Index', einarbW, { s: neuQ > eX[eN] ? 'schaetz' : 'kalib', d: ['fe_neuquote'],
+    f: `Tabelle (${fp(neuQ, 2)} neue MA)${neuQ > eX[eN] ? ', über den beobachteten 39,8 % extrapoliert' : ''}`, q: KAL.einarb.q });
   const [poRef, poIdx] = r('po_ref');
   const poi = def('idx_po', 'Prozessoptimierungsindex', 'Index', 1 + poIdx * Math.min(n(F.po), poRef) / poRef + 0.5 * poIdx * Math.max(0, n(F.po) - poRef) / poRef, { s: n(F.po) > 0 ? 'schaetz' : 'regel', d: ['F_po'],
     f: `1 + 0,04 × ${fz(n(F.po), 2)} / 2,5${n(F.po) > poRef ? ' (über 2,5 MEUR halbe Wirkung angenommen)' : ''}`, q: R.po_ref[1], n: 'Ob der Index nur in der Periode der Ausgabe wirkt oder dauerhaft bleibt, ist nicht bekannt. Prozessoptimierung erhöht laut Handbuch auch die Fehlzeiten (nicht eingerechnet).' });
@@ -410,21 +414,24 @@ export function rechne(stand, N, F, A, opt = {}) {
   def('k_ih', 'Instandhaltung/Rationalisierung', 'MEUR', ihK + ratB + r('ih_verw'), { d: kapD, q: 'Instandhaltung je Anlage + Rationalisierungsbudget + 1 MEUR Verwaltung (Handbuch S. 35)',
     f: `${fz(ihK, 2)} (Anlagen) + ${fz(ratB, 2)} (Rationalisierung) + 1,00 (Verwaltung)`, n: ratB > 0 ? 'Wie stark das Rationalisierungsbudget den Faktor erhöht, ist nicht bekannt – die Kapazität rechnet weiter mit dem bisherigen Faktor!' : '' });
   def('k_po', 'Prozessoptimierung', 'MEUR', n(F.po), { d: ['F_po'], f: 'laut Formular' });
-  const kNach = def('k_nach', 'Nacharbeit/Ausschuss', 'MEUR', fertIst * n(A.nacharbeit) / 1e6, { s: 'kalib', d: ['fert', 'A_nacharbeit'], f: `${fz(fertIst)} × ${fz(n(A.nacharbeit), 2)} €`,
+  const nachStk = def('nach_stk', 'Nacharbeit je Stück', 'EUR', n(A.nacharbeit) + KAL.nach.b * neuQ, { s: 'kalib', d: ['A_nacharbeit', 'fe_neuquote'], f: `${fz(n(A.nacharbeit), 2)} + ${fz(KAL.nach.b, 1)} × ${fp(neuQ, 1)}`, q: KAL.nach.q });
+  const kNach = def('k_nach', 'Nacharbeit/Ausschuss', 'MEUR', fertIst * nachStk / 1e6, { s: 'kalib', d: ['fert', 'A_nacharbeit', 'fe_neuquote'], f: `${fz(fertIst)} × ${fz(nachStk, 2)} € (${fz(n(A.nacharbeit), 2)} Basis + ${fz(KAL.nach.b, 1)} × ${fp(neuQ, 1)} neue MA)`, q: KAL.nach.q,
     n: 'Steigt mit Technologie, Ökologie, Wertanalyse und Überauslastung; sinkt mit PNK und Motivation (Handbuch S. 24).' });
   const lkEs = esEnd * r('lager_es') / 1e6, lkFe = feEnd * r('lager_fe') / 1e6;
   def('lk_es', 'Lagerkosten Einsatzstoffe', 'MEUR', lkEs, { s: 'kalib', d: ['es_end'], q: R.lager_es[1], f: `${fz(esEnd)} × 50 €` });
   def('lk_fe', 'Lagerkosten Fertigprodukte', 'MEUR', lkFe, { d: ['fe_lager_end'], q: R.lager_fe[1], f: `${fz(feEnd)} × 100 €` });
   def('k_lager', 'Lagerkosten', 'MEUR', lkEs + lkFe, { s: 'kalib', d: ['es_end', 'fe_lager_end'], q: 'Handbuch S. 17 (auf den Endbestand; Probe P1: 5.294 × 50 € = 0,26)',
     f: `${fz(esEnd)} × 50 € + ${fz(feEnd)} × 100 €` });
-  const kWerb = def('k_werb', 'Werbung/Marktforschung/CI', 'MEUR', n(F.werbung) + n(F.ci) + (F.mafo ? r('mafo') : 0), { d: ['F_werbung', 'F_ci', 'F_mafo'], f: `${fz(n(F.werbung), 2)} + ${fz(n(F.ci), 2)} + ${F.mafo ? '0,10' : '0'}` });
+  const kWerb = def('k_werb', 'Werbung/Marktforschung/CI', 'MEUR', n(F.werbung) + n(F.ci) + (F.mafo ? (N.mafo ?? r('mafo')) : 0), { d: ['F_werbung', 'F_ci', 'F_mafo'], f: `${fz(n(F.werbung), 2)} + ${fz(n(F.ci), 2)} + ${F.mafo ? '0,10' : '0'}` });
   def('k_fue', 'Sonstige Kosten F&E', 'MEUR', n(F.oeko) + n(F.wa) + n(F.oeko2) + n(F.wa2), { d: ['F_oeko', 'F_wa', 'F_oeko2', 'F_wa2'], f: `Ökologie ${fz(n(F.oeko), 2)} + Wertanalyse ${fz(n(F.wa), 2)}` + (n(F.oeko2) + n(F.wa2) ? ` + Gen. 2: Ökologie ${fz(n(F.oeko2), 2)} + Wertanalyse ${fz(n(F.wa2), 2)}` : '') });
   const kTr = def('k_transp', 'Transportkosten', 'MEUR', absatz * r('transport') / 1e6, { d: ['absatz'], q: R.transport[1], f: `${fz(absatz)} × 25 € (Großabnehmer frei)` });
   const nw = stand.neuentwicklung;
   if (nw) {
-    const proMJ = (nw.tech_ziel - nw.tech[0]) / nw.mannjahre[0];
-    def('g2_tech', 'Technologieindex Gen. 2 am Periodenende (Schätzung)', 'Index', Math.min(nw.tech_ziel, nw.tech[0] + proMJ * n(F.tech2)), { s: 'schaetz', d: ['F_tech2'],
-      f: `${fz(nw.tech[0], 1)} + ${fz(proMJ, 3)} Punkte/Mannjahr × ${fz(n(F.tech2))} MA`, q: nw.q, n: 'Ökologie- und Wertanalyseindex von Gen. 2 (derzeit ' + fz(nw.oeko[0]) + ' / ' + fz(nw.wa[0], 2) + ') lassen sich nicht beziffern: Wirkung der Ausgaben unbekannt.' });
+    const proMJ = nw.pro_mj ? W(nw.pro_mj) : (nw.tech_ziel - nw.tech[0]) / nw.mannjahre[0];
+    def('g2_tech', 'Technologieindex Gen. 2 am Periodenende (Schätzung)', 'Index', nw.pro_mj ? nw.tech[0] + proMJ * n(F.tech2) : Math.min(nw.tech_ziel, nw.tech[0] + proMJ * n(F.tech2)), { s: 'schaetz', d: ['F_tech2'],
+      f: `${fz(nw.tech[0], 2)} + ${fz(proMJ, 3)} Punkte/Mannjahr × ${fz(n(F.tech2))} MA`, q: nw.q, n: 'Linear fortgeschrieben aus einer Beobachtung (P3: 150 MA → +15,65). Laut Handbuch nimmt der Nutzen je Mitarbeiter ab, bei hoher Zahl ist der Wert also eher zu hoch.' });
+    if (nw.oeko_je_meur) def('g2_oeko', 'Ökologieindex Gen. 2 am Periodenende (Schätzung)', 'Index', nw.oeko[0] + W(nw.oeko_je_meur) * n(F.oeko2), { s: 'schaetz', d: ['F_oeko2'], f: `${fz(nw.oeko[0], 2)} + ${fz(W(nw.oeko_je_meur), 2)} Punkte/MEUR × ${fz(n(F.oeko2), 2)} MEUR`, q: nw.oeko_je_meur[1] });
+    if (nw.wa_je_meur) def('g2_wa', 'Wertanalyseindex Gen. 2 am Periodenende (Schätzung)', 'Index', nw.wa[0] + W(nw.wa_je_meur) * n(F.wa2), { s: 'schaetz', d: ['F_wa2'], f: `${fz(nw.wa[0], 3)} + ${fz(W(nw.wa_je_meur), 4)} /MEUR × ${fz(n(F.wa2), 2)} MEUR`, q: nw.wa_je_meur[1] });
   }
   const sonst = def('g_sonst', 'Sonstiger Aufwand', 'MEUR', ['k_fix', 'k_ih', 'k_po', 'k_umw', 'k_nach', 'k_lager', 'k_werb', 'k_fue', 'k_transp', 'k_schicht', 'k_verkverl'].reduce((s, k) => s + V(k), 0),
     { d: ['k_fix', 'k_ih', 'k_po', 'k_umw', 'k_nach', 'k_lager', 'k_werb', 'k_fue', 'k_transp', 'k_schicht', 'k_verkverl'], f: 'Summe der Positionen' });
@@ -434,7 +441,7 @@ export function rechne(stand, N, F, A, opt = {}) {
   // =========================== HERSTELLKOSTEN UND LAGERBEWERTUNG ===========================
   const g = r('geb');
   const ks = j => PZ[j].sum;
-  const kostFue = ks('fue') + r('afa_geb') * g.fue, kostVt = ks('vt') + r('afa_geb') * g.vt + n(F.ci) + (F.mafo ? r('mafo') : 0) + lkFe, kostVw = ks('vw') + r('afa_geb') * g.vw + r('ih_verw');
+  const kostFue = ks('fue') + r('afa_geb') * g.fue, kostVt = ks('vt') + r('afa_geb') * g.vt + n(F.ci) + (F.mafo ? (N.mafo ?? r('mafo')) : 0) + lkFe, kostVw = ks('vw') + r('afa_geb') * g.vw + r('ih_verw');
   const kGes = mat + pers + afa + sonst;
   const hk = def('hk', 'Herstellkosten der Fertigung', 'MEUR', kGes - kostFue - kostVt - kostVw - n(F.werbung) - V('k_fue') - kTr,
     { d: ['g_mat', 'g_pers', 'g_afa', 'g_sonst'], q: 'TNB09: Kosten der Stellen Einkauf + Fertigung (Gesamtkosten ohne F&E, Vertrieb, Verwaltung, Werbung, F&E-Einzelkosten, Transport)',
@@ -521,9 +528,9 @@ export function rechne(stand, N, F, A, opt = {}) {
 
   // Planungsqualität (TNB17)
   const pa = n(F.plan_absatz), paAbw = pa === 0 ? 1 : Math.abs(absatz + gaL - pa) / pa;
-  const pkt = { abs: Math.max(0, 100 - paAbw * 100), ekr: Math.max(0, 100 - Math.abs(ekr - n(F.plan_ekr))), ocf: Math.max(0, 100 - KAL.pq_ocf.k * Math.abs(ocf - n(F.plan_ocf))) };
+  const pkt = { abs: Math.max(0, 100 - paAbw * 100), ekr: Math.max(0, 100 - Math.abs(ekr - n(F.plan_ekr)) - KAL.pq_ekr.b * (ekr - n(F.plan_ekr)) ** 2), ocf: Math.max(0, 100 - KAL.pq_ocf.a * Math.abs(ocf - n(F.plan_ocf)) - KAL.pq_ocf.b * (ocf - n(F.plan_ocf)) ** 2) };
   def('pq', 'Planungsqualität (erwartet)', 'Punkte', 0.5 * pkt.abs + 0.25 * pkt.ekr + 0.25 * pkt.ocf, { s: 'kalib', d: ['absatz', 'ekr', 'ocf'],
-    q: 'TNB17: Gewichte 50/25/25. Absatz: 100 − Abweichung in %; EKR: 100 − Abweichung in %-Punkten (beides geprüft mit P1). OCF: ' + KAL.pq_ocf.q,
+    q: 'TNB17: Gewichte 50/25/25. Absatz: 100 − Abweichung in %; EKR: ' + KAL.pq_ekr.q + ' OCF: ' + KAL.pq_ocf.q,
     f: `0,5 × ${fz(pkt.abs, 1)} + 0,25 × ${fz(pkt.ekr, 1)} + 0,25 × ${fz(pkt.ocf, 1)}  (Plan: ${fz(pa)} Stk / ${fz(n(F.plan_ekr), 1)} % / ${fz(n(F.plan_ocf), 1)} MEUR)` });
 
   // Verlässlichkeit über alle Zutaten (schlechteste Stufe)

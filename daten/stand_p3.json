@@ -1,0 +1,398 @@
+{
+ "titel": "Stand Ende Periode 3 (Ausgangslage für die Planung von Periode 4)",
+ "periode": 3,
+ "quelle": "Sammelbericht Periode 3, Unternehmen 1",
+ "bilanz": {
+  "kasse": [
+   0.1,
+   "Bilanz P3: Kassenbestand (Mindestkasse, Überziehung nötig)"
+  ],
+  "forderungen": [
+   32.26,
+   "Bilanz P3: Forderungen aus L&L (fließen in P4 zu)"
+  ],
+  "wertpapiere": [
+   0,
+   "Bilanz P3: Wertpapiere"
+  ],
+  "kredit_kurz": [
+   34.0,
+   "Bilanz P3: Verbindlichkeiten Restlaufzeit unter 1 Periode (werden in P4 automatisch getilgt)"
+  ],
+  "ueberziehung": [
+   3.84,
+   "Bilanz P3: Überziehungskredit (wird in P4 automatisch getilgt)"
+  ],
+  "kredit_lang": [
+   0,
+   "Bilanz P3: Verbindlichkeiten Restlaufzeit über 10 Perioden"
+  ],
+  "zins_lang": [
+   0,
+   "kein langfristiger Kredit vorhanden"
+  ],
+  "pensionen": [
+   20.96,
+   "Bilanz P3: Pensionsrückstellungen"
+  ],
+  "gez_kapital": [
+   15.0,
+   "Bilanz P3"
+  ],
+  "kapitalruecklage": [
+   2.5,
+   "Bilanz P3"
+  ],
+  "gewinnruecklage": [
+   7.5,
+   "Bilanz P3"
+  ],
+  "gewinnvortrag": [
+   21.68,
+   "GuV P3 Ergebnisverwendung: Gewinnvortrag nach PÜ P3 (24,15 − 2,47; = max. Dividende in P4)"
+  ],
+  "eigenkapital": [
+   46.68,
+   "Bilanz P3: Eigenkapital"
+  ],
+  "grundstuecke": [
+   7.0,
+   "Bilanz P3: Grundstücke und Bauten"
+  ],
+  "maschinen": [
+   52.65,
+   "Bilanz P3: Maschinen und Betriebsausstattung (Anlagen 49,50 + Umwelttechnik 3,15)"
+  ],
+  "verlustvortrag": [
+   2.47,
+   "Verlust P3 (Gewinn vor Steuern −2,47, Steuern 0): mindert die Steuer künftiger Gewinne"
+  ]
+ },
+ "lager": {
+  "es_menge": [
+   11063,
+   "Lagerbericht P3: Lagerendbestand Einsatzstoffe"
+  ],
+  "es_wert": [
+   5.15,
+   "Lagerbericht P3: Lagerendbestand Einsatzstoffe (465,55 EUR/Stück)"
+  ],
+  "fe_menge": [
+   3977,
+   "Lagerbericht P3: Lagerendbestand Fertigprodukte"
+  ],
+  "fe_wert": [
+   8.32,
+   "Lagerbericht P3: Lagerendbestand Fertigprodukte (2.091,13 EUR/Stück)"
+  ]
+ },
+ "personal": {
+  "ek": [
+   23,
+   "Personalbericht P3: Endbestand Einkauf"
+  ],
+  "vw": [
+   225,
+   "Personalbericht P3: Endbestand Verwaltung"
+  ],
+  "fe": [
+   1315,
+   "Personalbericht P3: Endbestand Fertigung"
+  ],
+  "fue": [
+   150,
+   "Personalbericht P3: Endbestand F&E"
+  ],
+  "vt": [
+   110,
+   "Personalbericht P3: Endbestand Vertrieb"
+  ]
+ },
+ "fluktuation": {
+  "hinweis": "Abgänge durch Fluktuation in P3 und Anfangsbestand P3 (Personalbericht)",
+  "ek": [
+   1,
+   22
+  ],
+  "vw": [
+   9,
+   214
+  ],
+  "fe": [
+   54,
+   979
+  ],
+  "fue": [
+   1,
+   35
+  ],
+  "vt": [
+   9,
+   100
+  ]
+ },
+ "fertigung": {
+  "fehlzeiten": [
+   48,
+   1315,
+   "Fertigungsbericht P3: Fehlzeiten 48 bei Personalbestand 1.315"
+  ],
+  "nacharbeit": [
+   2.78,
+   54000,
+   "Kostenartenrechnung P3: Nacharbeit/Ausschuss 2,78 MEUR bei 54.000 Stück"
+  ],
+  "nacharbeit_vp": [
+   1.75,
+   44000,
+   "P2: 1,75 MEUR bei 44.000 Stück"
+  ],
+  "motivationsindex": [
+   1.016,
+   "Fertigungsbericht P3: Motivationsindex (Motivation 51,09)"
+  ],
+  "produktivitaet": [
+   43.79,
+   "Fertigungsbericht P3: Fertigungskapazität pro Mitarbeiter"
+  ],
+  "kum_fertigung": [
+   178500,
+   "40.000 (P0) + 40.500 (P1) + 44.000 (P2) + 54.000 (P3)"
+  ],
+  "po_budget": [
+   0,
+   "Fertigungsbericht P3: Prozessoptimierung"
+  ],
+  "training": [
+   1000,
+   "Fertigungsbericht P3: Trainingsausgaben pro Mitarbeiter"
+  ],
+  "umwelt_kum": [
+   4.5,
+   "Fertigungsbericht P3: kumulierte Investitionen in Umweltanlagen"
+  ],
+  "wa_index": [
+   1.04,
+   "F&E-Bericht P3: Wertanalyseindex Gen. 1 (bei 0 MEUR unverändert)"
+  ],
+  "wa_index_vp": [
+   1.04,
+   "P2: Wertanalyseindex"
+  ],
+  "tech_index": [
+   104.9,
+   "F&E-Bericht P3: Technologieindex Gen. 1 (ohne F&E unverändert)"
+  ],
+  "oeko_index": [
+   108.79,
+   "F&E-Bericht P3: Ökologieindex Gen. 1 (ohne Ausgaben unverändert)"
+  ],
+  "neu_anteil": [
+   0.3984,
+   "Fertigungsbericht P3: Neue Mitarbeiter 39,84 % (390 / 979)"
+  ]
+ },
+ "anlagen": [
+  {
+   "typ": "A",
+   "nr": 4,
+   "bp": -5,
+   "bw": 20.0,
+   "rlz": 1,
+   "afa": 2.0,
+   "rbw": 2.0,
+   "fix": 0.25,
+   "norm": 13500,
+   "umw": 98,
+   "q": "Fertigungsbericht P3, Typ A Nr. 4"
+  },
+  {
+   "typ": "C",
+   "nr": 5,
+   "bp": 2,
+   "bw": 22.5,
+   "rlz": 13,
+   "afa": 1.5,
+   "rbw": 19.5,
+   "fix": 2.5,
+   "norm": 22000,
+   "umw": 110,
+   "q": "Fertigungsbericht P3, Typ C Nr. 5"
+  },
+  {
+   "typ": "C",
+   "nr": 6,
+   "bp": 3,
+   "bw": 30.0,
+   "rlz": 14,
+   "afa": 2.0,
+   "rbw": 28.0,
+   "fix": 2.5,
+   "norm": 22000,
+   "umw": 110,
+   "q": "Fertigungsbericht P3, Typ C Nr. 6 (Kauf P3 für 30 MEUR)"
+  }
+ ],
+ "rationalisierung": {
+  "A": 1.0,
+  "B": 1.0,
+  "C": 1.0
+ },
+ "umsatz": [
+  161.32,
+  "GuV P3: Umsatzerlöse (Basis für Personalbedarf Einkauf/Verwaltung)"
+ ],
+ "rating": [
+  "BB",
+  "Unternehmenskennzahlen P3: Kreditrating P3 (A → BB) → bestimmt die Zinsänderung in P4 (BB: ±0 %-Punkte)"
+ ],
+ "vorperiode": {
+  "preis": 3225,
+  "werbung": 9.0,
+  "vertrieb": 110,
+  "ci": 4.0,
+  "absatz": 50023,
+  "potentiell": 48075
+ },
+ "markt": {
+  "quelle": "Marktforschungsbericht P3",
+  "firmen": [
+   "U1",
+   "U2",
+   "U3",
+   "U4",
+   "U5",
+   "U6"
+  ],
+  "preis": [
+   3225,
+   3160,
+   3100,
+   3250,
+   3150,
+   3200
+  ],
+  "technologie": [
+   104.9,
+   104.9,
+   106.3,
+   108.57,
+   105.74,
+   109.45
+  ],
+  "oekologie": [
+   108.79,
+   108.79,
+   110.65,
+   112.43,
+   110.74,
+   115.13
+  ],
+  "werbung": [
+   9.0,
+   7.0,
+   7.0,
+   7.5,
+   8.0,
+   7.5
+  ],
+  "vertrieb": [
+   110,
+   120,
+   110,
+   115,
+   135,
+   115
+  ],
+  "zufriedenheit": [
+   86.2,
+   78.24,
+   77.12,
+   84.08,
+   85.54,
+   82.18
+  ],
+  "bekanntheit": [
+   64.33,
+   64.82,
+   65.38,
+   63.96,
+   66.07,
+   64.53
+  ],
+  "potentiell": [
+   48075,
+   50940,
+   52115,
+   48935,
+   54800,
+   49658
+  ],
+  "tatsaechlich": [
+   50023,
+   47107,
+   49258,
+   47900,
+   55339,
+   51670
+  ],
+  "ungedeckt": [
+   0,
+   3833,
+   2857,
+   1035,
+   0,
+   0
+  ],
+  "grossabnehmer": [
+   0,
+   9000,
+   9000,
+   5000,
+   9000,
+   0
+  ],
+  "ausschreibung_gebote": [
+   0,
+   3000,
+   2100,
+   0,
+   2689,
+   0
+  ]
+ },
+ "neuentwicklung": {
+  "tech": [
+   95.65,
+   "F&E-Bericht P3: Technologieindex Gen. 2 (80 + 150 F&E-Mitarbeiter)"
+  ],
+  "oeko": [
+   101.45,
+   "F&E-Bericht P3: Ökologieindex Gen. 2 (80 + 9 MEUR)"
+  ],
+  "wa": [
+   1.03,
+   "F&E-Bericht P3: Wertanalyseindex Gen. 2 (0,90 + 4 MEUR)"
+  ],
+  "tech_ziel": 100.0,
+  "mannjahre": [
+   175,
+   "Text Neuentwicklung: 170–180 Mannjahre für 80 → 100 Punkte"
+  ],
+  "pro_mj": [
+   0.1043,
+   "Kalibrierung P3: 150 F&E-Mitarbeiter in einer Periode → +15,65 Punkte (0,104 je Mannjahr, etwas unter dem Textwert 0,114: abnehmender Grenznutzen)"
+  ],
+  "oeko_je_meur": [
+   2.383,
+   "Kalibrierung P3: 9 MEUR → +21,45 Punkte (nur 1 Datenpunkt)"
+  ],
+  "wa_je_meur": [
+   0.0325,
+   "Kalibrierung P3: 4 MEUR → +0,13 (Gen. 1 bekam +0,02 je MEUR, nur 1 Datenpunkt)"
+  ],
+  "q": "Technologie Gen. 2: 150 MA → +15,65 Punkte in einer Periode. Marktreif ab 100, einführen erst über den Indizes von Gen. 1 (Technologie 104,9, Ökologie 108,79, Wertanalyse 1,04).",
+  "start": 3,
+  "einfuehrung_fruehestens": 4
+ }
+}
