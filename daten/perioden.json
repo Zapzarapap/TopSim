@@ -557,7 +557,7 @@
    "mafo_text": "Marktforschungsbericht kostet 0,25 MEUR (Handbuch: 0,10; P3-Kostenartenrechnung: Werbung/MaFo/CI 13,25 = 9 + 4 + 0,25)"
   },
   "entscheidung": {
-   "quelle": "Vorbelegung: Entscheidungen P3 fortgeschrieben; Investitionen und Kredit 0; keine Einstellungen; Fertigung 46.000 (Nachfrage −10 %). Gen. 2: weiter 150 F&E-Mitarbeiter, Ökologie 3, Wertanalyse 1 als Platzhalter; kurzfristiger Kredit 30 MEUR als Platzhalter (sonst Überziehung)",
+   "quelle": "Startwerte (Platzhalter, nicht TOPSIM-Vorbelegung): P3 fortgeschrieben, Gen. 2 wie im Formular (150 MA, Ökologie 9, Wertanalyse 4), Fertigung 46.000 wegen −10 % Nachfrage, kurzfristiger Kredit 30 MEUR, Markt 2 aktiv mit Preis ≈ Markt-1-Preis / 1,50. Die TOPSIM-Vorbelegung (Screenshot) hat Instandhaltung Typ C = 0 → Kapazität sinkt auf ca. 35.000 Stück, deshalb nicht übernommen.",
    "preis": 3225,
    "werbung": 9.0,
    "vertrieb": 110,
@@ -595,12 +595,19 @@
    "lang": 0,
    "wp": 0,
    "div": 0,
-   "plan_absatz": 45000,
-   "plan_ekr": 1,
-   "plan_ocf": 5,
+   "plan_absatz": 44700,
+   "plan_ekr": -24,
+   "plan_ocf": 4,
    "tech2": 150,
-   "oeko2": 3,
-   "wa2": 1
+   "oeko2": 9.0,
+   "wa2": 4.0,
+   "m2": true,
+   "preis2": 2150,
+   "werb2": 0,
+   "vertr2": 0,
+   "relaunch": false,
+   "neu": false,
+   "plan_absatz2": 2100
   }
  }
 }

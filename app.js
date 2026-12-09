@@ -18,6 +18,7 @@ const RUECK = !!IST;
 const VGL = IST || perioden[PLAN - 1]?.ist || null;     // Vergleichsspalte
 const VGL_L = IST ? `Ist P${PLAN}` : `Ist P${PLAN - 1}`;
 window.addEventListener('hashchange', () => location.reload());
+document.title = `TOPSIM Spielwiese – ${RUECK ? 'Rückblick' : 'Planung'} Periode ${PLAN}`;
 document.querySelector('header h1').textContent = `TOPSIM Spielwiese · ${RUECK ? 'Rückblick' : 'Planung'} Periode ${PLAN}`;
 document.querySelector('header .sub').textContent = `Unternehmen 1 · Copy Classic · Ausgangslage: ${stand.periode === 0 ? 'Sammelbericht Periode 0' : 'Sammelbericht Periode ' + stand.periode}`;
 const sw = document.createElement('div'); sw.className = 'umschalter';
@@ -55,13 +56,15 @@ const sgn = (x, d = 2) => (x > 0 ? '+' : x < 0 ? '−' : '±') + fz(Math.abs(x),
 // =============================================================================================
 const FELDER = {
   vertrieb: ['Vertrieb und Produktentwicklung', [
-    ['Preis/Werbung', [['preis', 'Preis Markt 1', 'EUR', 10, 'preis'], ['werbung', 'Werbung Markt 1', 'MEUR', 0.5, 'werbung']]],
-    ['Vertrieb', [['vertrieb', 'Vertrieb (Anz. Personen)', 'Endbestand', 1, 'vertrieb']]],
+    ['Preis/Werbung', [['preis', 'Preis Markt 1', 'EUR', 10, 'preis'], ['werbung', 'Werbung Markt 1', 'MEUR', 0.5, 'werbung'],
+      ...(N.markt2 ? [['m2', 'Aktiv auf Markt 2', 'Haken setzen', 'check'], ['preis2', 'Preis Markt 2', `FCU (= EUR / ${fz(N.markt2.wechselkurs, 2)}; ${fz(+F.preis / N.markt2.wechselkurs)} FCU ≙ ${fz(+F.preis)} €)`, 10], ['werb2', 'Werbung Markt 2', 'MEUR', 0.5]] : [])]],
+    ['Vertrieb', [['vertrieb', 'Vertrieb Markt 1 (Anz. Personen)', 'Endbestand', 1, 'vertrieb'], ...(N.markt2 ? [['vertr2', 'Vertrieb Markt 2 (Anz. Personen)', 'Endbestand, zusätzlich zu Markt 1', 1]] : [])]],
     ['Corporate Identity', [['ci', 'Corporate Identity', 'MEUR', 0.5, 'ci']]],
     ['Produktentwicklung', [['tech', 'Mitarbeiterendbestand Technologie', 'Personen', 1], ['oeko', 'Ökologie', 'MEUR', 0.25], ['wa', 'Wertanalyse', 'MEUR', 0.25],
       ...(stand.neuentwicklung ? [['tech2', 'Technologie Gen. 2 (Mitarbeiterendbestand)', 'Personen, Neuentwicklung', 1], ['oeko2', 'Ökologie Gen. 2', 'MEUR', 0.25], ['wa2', 'Wertanalyse Gen. 2', 'MEUR', 0.25]] : [])]],
     ['Sonstige Märkte – Copy Classic', [['ga', 'Großabnehmer', `Stück (max. ${fz(N.ga_max)} à ${fz(N.ga_preis)} €)`, 500], ['aus_preis', 'Ausschreibung (Gebot)', `EUR/Stück, Lieferung P${PLAN + 1}`, 10]]],
-    ['Marktforschung', [['mafo', 'Marktforschungsbericht', '0,1 MEUR', 'check']]],
+    ...(N.relaunch ? [['Relaunch und Neueinführung', [['relaunch', 'Relaunch? Copy Classic', `einmalig ${fz(N.relaunch.kosten, 1)} MEUR, nur solange Gen. 2 nicht eingeführt`, 'check'], ['neu', 'Neueinführung? Copy Classic (Gen. 2)', 'Wirkung nicht im Modell', 'check']]]] : []),
+    ['Marktforschung', [['mafo', 'Marktforschungsbericht', `${fz(N.mafo ?? 0.1, 2)} MEUR`, 'check']]],
   ]],
   fertigung: ['Einkauf und Fertigung', [
     ['Einkauf', [['einkauf', 'Einsatzstoffe/Teile', 'Einheiten', 1000]]],
@@ -73,7 +76,7 @@ const FELDER = {
   ]],
   finanzen: ['Finanzen und Planwerte', [
     ['Finanzen', [['kurz', 'Kurzfristiger Kredit', 'MEUR', 1], ['lang', 'Langfristiger Kredit', 'MEUR', 1], ['wp', 'Kauf von Wertpapieren', 'MEUR', 1], ['div', 'Dividende absolut', 'MEUR', 0.5]]],
-    ['Planwerte', [['plan_absatz', 'Angenommener Absatz Copy Classic Markt 1', 'Stück', 500], ['plan_ekr', 'Geplante Eigenkapitalrendite', '%', 0.5], ['plan_ocf', 'Geplanter Operativer Cashflow', 'MEUR', 0.5]]],
+    ['Planwerte', [['plan_absatz', 'Angenommener Absatz Copy Classic Markt 1', 'Stück', 500], ...(N.markt2 ? [['plan_absatz2', 'Angenommener Absatz Copy Classic Markt 2', 'Stück', 100]] : []), ['plan_ekr', 'Geplante Eigenkapitalrendite', '%', 0.5], ['plan_ocf', 'Geplanter Operativer Cashflow', 'MEUR', 0.5]]],
   ]],
   annahmen: ['Annahmen', null],
 };
@@ -114,7 +117,8 @@ function formular() {
 
 function annahmenHtml() {
   const gruppen = [
-    ['Nachfrage und Konkurrenz', ['absatz_fix', 'wachstum', 'wachstum_pess', 'wachstum_opt', 'konk_preis', 'konk_preis_spanne', 'konk_werbung', 'konk_vertrieb', 'eigenfaktor', 'spillover']],
+    ['Nachfrage und Konkurrenz', ['absatz_fix', 'wachstum', 'wachstum_pess', 'wachstum_opt', 'konk_preis', 'konk_preis_spanne', 'konk_werbung', 'konk_vertrieb', 'eigenfaktor', 'vorsicht', 'spillover']],
+    ...(N.markt2 ? [['Markt 2 und Relaunch (alles geschätzt)', ['m2_faktor', 'm2_konk_preis', 'm2_skala', 'relaunch_wirkung']]] : []),
     ['Personal und Produktivität', ['fluk_fe', 'fehl', 'motiv', 'quali', 'lern', 'fluk_ek', 'fluk_vw', 'fluk_fue', 'fluk_vt']],
     ['Material und Fertigung', ['wa_index', 'nacharbeit']],
   ];
@@ -149,7 +153,7 @@ $('formular').addEventListener('click', ev => {
 });
 function planUebernehmen() {
   const b = sz.basis;
-  F.plan_absatz = Math.round((b.v('absatz') + b.v('ga_lief')) / 100) * 100; F.plan_ekr = +b.v('ekr').toFixed(2); F.plan_ocf = +b.v('ocf').toFixed(2);
+  F.plan_absatz = Math.round((b.v('absatz') + b.v('ga_lief')) / 100) * 100; if (N.markt2) F.plan_absatz2 = Math.round(b.v('absatz2') / 100) * 100; F.plan_ekr = +b.v('ekr').toFixed(2); F.plan_ocf = +b.v('ocf').toFixed(2);
   speichern(); formular(); rechnen();
 }
 
@@ -163,7 +167,7 @@ function rechnen() {
 
 function kacheln() {
   const K = [
-    ['absatz', 'Absatz Markt 1'], ['umsatz', 'Umsatz'], ['be', 'Betriebsergebnis'], ['pue', 'Periodenüberschuss'], ['kasse', 'Kasse Ende P' + PLAN],
+    ['absatz', 'Absatz Markt 1'], ...(N.markt2 ? [['absatz2', 'Absatz Markt 2']] : []), ['umsatz', 'Umsatz'], ['be', 'Betriebsergebnis'], ['pue', 'Periodenüberschuss'], ['kasse', 'Kasse Ende P' + PLAN],
     ['ekr', 'EK-Rendite'], ['ocf', 'Operativer Cashflow'], ['ausl_anl', 'Auslastung Anlagen'], ['ausl_pers', 'Auslastung Personal'], ['pq', 'Planungsqualität'],
   ];
   $('kacheln').innerHTML = K.map(([k, l]) => {
@@ -199,11 +203,40 @@ function hinweise() {
   if (pa > 0.02 || pe > 1 || po > 1) add('gelb', `Planwerte weichen von der Basis-Simulation ab (Absatz ${fz(+F.plan_absatz)} vs. ${fz(v('absatz') + v('ga_lief'))}, EKR ${fz(+F.plan_ekr, 1)} vs. ${fz(v('ekr'), 1)} %, OCF ${fz(+F.plan_ocf, 1)} vs. ${fz(v('ocf'), 1)} MEUR). Erwartete Planungsqualität ${fz(v('pq'), 1)} Punkte. Knopf „Planwerte = Basis-Simulation“ links.`);
   if (+F.aus_preis > 0) add('info', `Ausschreibung: Gebot ${fz(+F.aus_preis)} € wirkt erst in P${PLAN + 1} (Lieferung ${fz(N.ausschreibung_menge)} Stück und Zahlung). Siehe Reiter „Ausschreibung P${PLAN + 1}“.`);
   if (+F.tech < 35) add('gelb', `Weniger F&E-Personal: Technologieindex kann sinken. Aktuell ${fz(stand.markt.technologie[0], 2)} (Konkurrenz bis ${fz(Math.max(...stand.markt.technologie), 2)}). Wirkung auf die Nachfrage ist im Modell nicht enthalten.`);
-  if (+F.tech2 > 0) add('info', `Neuentwicklung Gen. 2: ${fz(+F.tech2)} zusätzliche F&E-Mitarbeiter kosten ca. ${fz(+F.tech2 * N.gehalt.fue * (1 + F.pnk / 100 + 0.05) / 1e6, 2)} MEUR Personal je Periode. Technologieindex Gen. 2 danach ca. ${fz(v('g2_tech'), 1)} von 100 nötigen (Schätzung). Siehe Reiter „Neuentwicklung Gen. 2“.`);
+  if (+F.tech2 > 0) add('info', `Neuentwicklung Gen. 2: ${fz(+F.tech2)} zusätzliche F&E-Mitarbeiter kosten ca. ${fz(+F.tech2 * N.gehalt.fue * (1 + F.pnk / 100 + 0.05) / 1e6, 2)} MEUR Personal je Periode. Technologieindex Gen. 2 danach ca. ${fz(v('g2_tech'), 1)} (Gen. 1: ${fz(W0(stand.fertigung.tech_index), 1)}; Schätzung). Siehe Reiter „Neuentwicklung Gen. 2“.`);
   if (!(+F.preis > 0)) add('rot', 'Preis fehlt oder ist 0: die Nachfrage ist dann nicht berechenbar.');
   else if (Math.abs(+F.preis / stand.vorperiode.preis - 1) > 0.05) add('rot', `Preis ${fz(+F.preis)} € liegt ${fz(Math.abs(+F.preis / stand.vorperiode.preis - 1) * 100, 1)} % ${+F.preis > stand.vorperiode.preis ? 'über' : 'unter'} dem Vorperiodenpreis (${fz(stand.vorperiode.preis)} €). Das Formular erlaubt nur ±5 %.`);
   if (+F.kurz > W0(stand.bilanz.eigenkapital)) add('gelb', `Kurzfristiger Kredit ${M.fm(+F.kurz)} übersteigt das Eigenkapital (${M.fm(W0(stand.bilanz.eigenkapital))}). Handbuch: der Basiszins gilt „bis zur Höhe des Eigenkapitals“, darüber ist der Zins unbekannt, das Modell rechnet mit dem gleichen Satz.`);
   if (+F.preis > stand.vorperiode.preis) add('info', `Preiserhöhung um ${fz(+F.preis - stand.vorperiode.preis)} €: Laut Handbuch bevorzugen Kunden konstante Preise (Kundenzufriedenheit). Das Modell rechnet nur die Preiselastizität.`);
+
+  // ---- Markt 2, Relaunch, Neueinführung, Instandhaltung: alles, was das Modell nur schätzen kann
+  if (N.markt2) {
+    const kursP = Math.round(+F.preis / N.markt2.wechselkurs);
+    if (F.m2 && !(+F.preis2 > 0)) add('gelb', `Markt 2 ist angehakt, aber der Preis ist 0 → kein Absatz Markt 2. Zum Vergleich: Markt-1-Preis ${fz(+F.preis)} € entspricht ${fz(kursP)} FCU bei Kurs ${fz(N.markt2.wechselkurs, 2)}.`);
+    if (res.m2on) {
+      const lo = sz.pess.v('absatz2'), hi = sz.opt.v('absatz2'), ohne = M.rechne(stand, N, { ...F, m2: false }, A), dPue = v('pue') - ohne.v('pue');
+      add('info', `<b>Markt 2 (geschätzt, nicht gemessen):</b> erwartet ${fz(v('absatz2'))} Stück (pess. ${fz(lo)} · opt. ${fz(hi)}), Umsatz ${M.fm(v('umsatz_m2'))}; gegenüber „nicht aktiv“ ${dPue >= 0 ? '+' : '−'}${fz(Math.abs(dPue), 2)} MEUR Periodenüberschuss. Grundlage: Marktvolumen ${fz(N.markt2.anteil * 100, 0)} % von Markt 1 (≈ ${fz(v('m2_vol'))} Stück), unser Anteil ${fz(v('m2_anteil'), 1)} %.`);
+      add('gelb', `<b>Nicht bestimmbar bei Markt 2:</b> (1) Preisniveau der Konkurrenz in FCU (angenommen ${fz(A.m2_konk_preis)} FCU); (2) unser Anteil als neuer Anbieter ohne Bekanntheit (Faktor ${fz(A.m2_faktor, 2)} auf das faire Sechstel); (3) Wirkung von Werbung und Vertrieb im kleinen Markt (Skalierung ${fz(A.m2_skala, 1)}); (4) ob „ca. 10 %“ sich auf die Vor- oder die Planperiode bezieht; (5) Zahlungsziel (hier wie Markt 1: 80 % sofort) und Kursänderungen; (6) Zusatzkosten wie Zoll oder Verpackung (nur 75 € Transport). Alle Werte stehen im Reiter Annahmen und lassen sich dort ändern.`);
+      if (res.v('fe_lager_end') === 0 && v('absatz2') < v('nachfrage2')) add('gelb', `Markt 2: Nachfrage ${fz(v('nachfrage2'))} Stück, aber nur ${fz(v('absatz2'))} lieferbar, weil Markt 1 und Großabnehmer Vorrang haben.`);
+    }
+    if (!F.m2 && (+F.werb2 > 0 || +F.vertr2 > 0)) add('gelb', 'Werbung/Vertrieb Markt 2 sind eingetragen, aber Markt 2 ist nicht aktiv: das Modell rechnet sie nicht mit.');
+  }
+  if (N.relaunch) {
+    const r0 = M.rechne(stand, N, { ...F, relaunch: false }, A), r1 = M.rechne(stand, N, { ...F, relaunch: true }, A), K = N.relaunch.kosten;
+    const brutto = r1.v('be') + K - r0.v('be'), be = brutto > 1e-6 ? K / brutto * A.relaunch_wirkung : Infinity;
+    add(F.relaunch ? 'gelb' : 'info', `<b>Relaunch Gen. 1:</b> kostet ${fz(K, 1)} MEUR einmalig. Mit der <i>geratenen</i> Wirkung von +${fz(A.relaunch_wirkung * 100, 1)} % Nachfrage ändert er das Betriebsergebnis um ${sgn(r1.v('be') - r0.v('be'))} MEUR (inkl. der Kosten). Break-even erst bei ca. ${Number.isFinite(be) ? '+' + fz(be * 100, 1) + ' %' : '– (keine zusätzlichen Verkäufe möglich, Kapazität/Lager ist die Grenze)'} Nachfrage. Die echte Wirkung steht nirgends; die Nachricht sagt nur „fängt besser auf“.`);
+    if (F.relaunch && F.neu) add('rot', 'Relaunch und Neueinführung Gen. 2 gleichzeitig: laut Wirtschaftsnachricht gibt es den Relaunch nur, solange Gen. 2 nicht eingeführt ist.');
+  }
+  if (F.neu) {
+    const nw = stand.neuentwicklung, g1 = [W0(stand.fertigung.tech_index), W0(stand.fertigung.oeko_index), W0(stand.fertigung.wa_index)], g2 = [v('g2_tech'), v('g2_oeko'), v('g2_wa')];
+    const okI = g2.every((x, i) => x > g1[i]);
+    add('rot', `<b>Neueinführung Gen. 2 angehakt:</b> Gen. 2 läge laut Schätzung bei Technologie ${fz(g2[0], 1)} / Ökologie ${fz(g2[1], 1)} / Wertanalyse ${fz(g2[2], 2)} gegenüber Gen. 1 ${fz(g1[0], 1)} / ${fz(g1[1], 1)} / ${fz(g1[2], 2)} → Voraussetzung ${okI ? 'laut Schätzung erfüllt' : 'NICHT erfüllt (Umsatzeinbruch droht)'}. Unklar, ob die Indizes zu Beginn oder am Ende der Periode zählen. Kosten, Kapazität (0,9 je Gerät), Einsatzstoffe und Marktwirkung von Gen. 2 sind <b>nicht im Modell</b>: die Zahlen hier sind dann nicht verwertbar.`);
+  } else if (+F.tech2 > 0 && v('g2_tech') != null && stand.neuentwicklung) {
+    const g1 = [W0(stand.fertigung.tech_index), W0(stand.fertigung.oeko_index), W0(stand.fertigung.wa_index)], g2 = [v('g2_tech'), v('g2_oeko'), v('g2_wa')];
+    if (g2.every((x, i) => x > g1[i])) add('info', `Gen. 2 läge nach P${PLAN} laut Schätzung bei allen drei Indizes über Gen. 1 (${g2.map((x, i) => fz(x, i === 2 ? 2 : 1) + ' vs. ' + fz(g1[i], i === 2 ? 2 : 1)).join(' · ')}): Neueinführung wäre ab dann möglich. Die Schätzung beruht auf je einer Beobachtung (P3).`);
+  }
+  res.anlagen.forEach(a => { if (!a.weg && a.kap < a.norm * 0.9) add('rot', `Instandhaltung Typ ${a.typ} Nr. ${a.nr}: nur ${fz(a.ih, 2)} MEUR → Verfügbarkeit ${fz(a.vg * 100, 0)} % (${fz(a.kap)} statt ${fz(a.norm)} Stück). Die TOPSIM-Vorbelegung steht bei Typ C auf 0.`); });
+  if (+A.vorsicht !== 0) add('info', `Die Nachfrage enthält einen <b>Vorsichtsabschlag von ${fz(A.vorsicht * 100, 1)} %</b> (Reiter Annahmen), weil die Schätzung in P3 zu hoch lag. Das ist Risikovorsorge, keine Messung: die Rückwärtstests streuen (P2 zu niedrig, P3 zu hoch).`);
   if (RUECK) H.unshift(['info', `<b>Rückblick:</b> Periode ${PLAN} ist schon gelaufen. Das Formular enthält eure tatsächlichen Entscheidungen, die Kacheln zeigen zusätzlich das Ist, die Tabellen haben eine Spalte „${VGL_L}“. Eingaben hier ändern nichts an P${NEUESTE}.`]);
   if (!H.length) add('gruen', 'Keine Auffälligkeiten.');
   const ic = { rot: '⛔', gelb: '⚠️', info: 'ℹ️', gruen: '✓' };
@@ -214,10 +247,10 @@ function hinweise() {
 // Reiter
 // =============================================================================================
 const TABS = [['guv', 'GuV'], ['liq', 'Liquidität'], ['bilanz', 'Bilanz'], ['kosten', 'Kosten'], ['lager', 'Lager'], ['kap', 'Kapazität & Personal'], ['nachfrage', 'Nachfrage'],
-  ['wirkung', 'Wirkung je Entscheidung'], ['plan', 'Planwerte'], ['aus', `Ausschreibung P${PLAN + 1}`], ...(stand.neuentwicklung && N.gen2 ? [['gen2', 'Neuentwicklung Gen. 2']] : []), ['backtest', `Backtest P${BTP}`], ['news', 'Wirtschaftsnachrichten']];
+  ['wirkung', 'Wirkung je Entscheidung'], ['plan', 'Planwerte'], ...(N.markt2 ? [['markt2', 'Markt 2']] : []), ['aus', `Ausschreibung P${PLAN + 1}`], ...(stand.neuentwicklung && N.gen2 ? [['gen2', 'Neuentwicklung Gen. 2']] : []), ['backtest', `Backtest P${BTP}`], ['news', 'Wirtschaftsnachrichten']];
 function tabs() {
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'akt' : ''}">${l}</button>`).join('');
-  $('tabinhalt').innerHTML = ({ guv, liq, bilanz, kosten, lager, kap, nachfrage: nachfrageTab, wirkung, plan, aus, gen2, backtest, news })[tab]();
+  $('tabinhalt').innerHTML = ({ guv, liq, bilanz, kosten, lager, kap, nachfrage: nachfrageTab, wirkung, plan, markt2: markt2Tab, aus, gen2, backtest, news })[tab]();
 }
 $('tabs').addEventListener('click', ev => { if (ev.target.dataset.tab) { tab = ev.target.dataset.tab; tabs(); } });
 
@@ -249,8 +282,8 @@ const vp1 = vgl;
 
 function guv() {
   return `<p class="klein">Gesamtkostenverfahren wie TNB11. Jede Zeile anklicken für den Rechenweg. Spalten: Nachfrage-Szenarien (die Kosten ändern sich nur, wenn sich der Absatz ändert).</p>` + tabelle([
-    ['absatz', 'Absatz Markt 1 (Stück)'], ['ga_lief', 'Lieferung Großabnehmer (Stück)'], 'Erträge',
-    ['umsatz_m1'], ['umsatz_ga'], ['umsatz', 'Umsatzerlöse', 'summe'], ['bestv'], 'Aufwand',
+    ['absatz', 'Absatz Markt 1 (Stück)'], ...(N.markt2 ? [['absatz2', 'Absatz Markt 2 (Stück)']] : []), ['ga_lief', 'Lieferung Großabnehmer (Stück)'], 'Erträge',
+    ['umsatz_m1'], ...(N.markt2 ? [['umsatz_m2']] : []), ['umsatz_ga'], ['umsatz', 'Umsatzerlöse', 'summe'], ['bestv'], 'Aufwand',
     ['g_mat'], ['g_pers'], ['g_afa'], ['g_sonst'], ['be', 'Betriebsergebnis', 'summe'],
     ['wp_ertrag'], ['zinsen', 'Zinsen Kredite'], ['zins_ue', 'Zinsen Überziehung'], ['gvst', 'Gewinn vor Steuern', 'summe'], ['steuern', 'Steuern'], ['pue', 'Periodenüberschuss', 'summe'],
     'Kennzahlen', ['ekr'], ['ur'], ['hk_stk'], ['sk_stk'],
@@ -290,6 +323,7 @@ function lager() {
     ${z('Lageranfangsbestand', v('fe_lager_anf'), v('fe_anf_wert'), 'fe_anf_wert')}
     ${z('+ Zugang von Fertigung', v('fert'), v('hk'), 'hk')}
     ${z('− Abgang Markt 1', v('absatz'), v('absatz') * v('fe_avg') / 1e6, 'absatz')}
+    ${N.markt2 ? z('− Abgang Markt 2', v('absatz2'), v('absatz2') * v('fe_avg') / 1e6, 'absatz2') : ''}
     ${z('− Abgang Großabnehmer', v('ga_lief'), v('ga_lief') * v('fe_avg') / 1e6, 'ga_lief')}
     ${z('= Lagerendbestand', v('fe_lager_end'), v('fe_end_wert'), 'fe_end_wert', 'summe')}</table>
     <p class="klein">Bewertung mit dem Durchschnittswert ${fz(v('fe_avg'), 2)} €/Stück. Endbestand in den Szenarien: pess. ${fz(sz.pess.v('fe_lager_end'))} · Basis ${fz(v('fe_lager_end'))} · opt. ${fz(sz.opt.v('fe_lager_end'))} Stück.</p></div></div>`;
@@ -373,9 +407,11 @@ function wirkung() {
     ['F&E-Technologie +5 MA', { tech: +F.tech + 5 }, 'Nur Kosten gerechnet. Höherer Technologieindex verbessert den Marktanteil, erhöht aber Nacharbeit.'],
     ['Fertigung +1.000 Stück', { fertigung: +F.fertigung + 1000 }, ''],
     ['Fertigungspersonal +20', { pers_fe: +F.pers_fe + 20 }, 'Viele Neueinstellungen senken Einarbeitungs- und Motivationsindex.'],
-    ['Einkauf +10.000 Einheiten', { einkauf: +F.einkauf + 10000 }, 'Rest bleibt auf Lager (50 €/Einheit, bindet Kapital), wird in P${PLAN + 1} verbraucht.'],
+    ['Einkauf +10.000 Einheiten', { einkauf: +F.einkauf + 10000 }, `Rest bleibt auf Lager (50 €/Einheit, bindet Kapital), wird in P${PLAN + 1} verbraucht.`],
     ['Anlage C kaufen (Sonderpreis)', { inv: { ...F.inv, C: (+F.inv.C || 0) + 1 }, ih: { ...F.ih, C: F.ih.C || F.ih.A } }, 'Kapazität nützt nur mit genug Personal. Läuft 15 Perioden. Instandhaltung wie Typ A angesetzt.'],
     ['Anlage A1 verkaufen', { desinv: [...new Set([...F.desinv, 'A1'])] }, 'Spart Fixkosten und Instandhaltung, erhöht den Umweltschnitt, kostet 7.760 Kapazität.'],
+    ...(N.markt2 ? [['Vertrieb Markt 2 +5 Personen', { m2: true, vertr2: (+F.vertr2 || 0) + 5, preis2: +F.preis2 || Math.round(+F.preis / N.markt2.wechselkurs) }, 'Wirkung je Mitarbeiter auf Markt 2 unbekannt (Annahme: wie Markt 1).'], ['Werbung Markt 2 +1 MEUR', { m2: true, werb2: (+F.werb2 || 0) + 1, preis2: +F.preis2 || Math.round(+F.preis / N.markt2.wechselkurs) }, 'Wirkung je MEUR auf Markt 2 unbekannt (Annahme: wie Markt 1, ggf. viel stärker).']] : []),
+    ...(N.relaunch ? [['Relaunch Gen. 1 (2 MEUR)', { relaunch: true }, 'Wirkung auf die Nachfrage ist nur geschätzt (Annahme), nicht bekannt.']] : []),
     ['Großabnehmer +1.000 Stück', { ga: Math.min(N.ga_max, +F.ga + 1000) }, 'Hat Vorrang vor Markt 1. Lohnt nur, wenn die Geräte sonst nicht verkauft würden.'],
     ['Umweltanlagen +1 MEUR', { umwelt: +F.umwelt + 1 }, 'Senkt die Umweltabgabe, wirkt positiv auf Kundenzufriedenheit und Fehlzeiten (nicht gerechnet).'],
     ['Prozessoptimierung +1 MEUR', { po: +F.po + 1 }, 'Wirkung geschätzt (Handbuch: 2,5 MEUR ≈ +4 %). Erhöht laut Handbuch die Fehlzeiten.'],
@@ -396,6 +432,7 @@ function wirkung() {
 
 function plan() {
   const b = sz.basis, rows = [['Absatz (Markt 1 + Großabnehmer)', 'absatz', b.v('absatz') + b.v('ga_lief'), sz.pess.v('absatz') + sz.pess.v('ga_lief'), sz.opt.v('absatz') + sz.opt.v('ga_lief'), +F.plan_absatz, 0],
+    ...(N.markt2 ? [['Absatz Markt 2', 'absatz2', b.v('absatz2'), sz.pess.v('absatz2'), sz.opt.v('absatz2'), +F.plan_absatz2, 0]] : []),
     ['Eigenkapitalrendite (%)', 'ekr', b.v('ekr'), sz.pess.v('ekr'), sz.opt.v('ekr'), +F.plan_ekr, 2], ['Operativer Cashflow (MEUR)', 'ocf', b.v('ocf'), sz.pess.v('ocf'), sz.opt.v('ocf'), +F.plan_ocf, 2]];
   return `<p>Die Planwerte gehen in die <b>Planungsqualität</b> (TNB17) ein: 50 % Absatz, 25 % EK-Rendite, 25 % operativer Cashflow. Sie beeinflusst Rating und Aktienkurs. Am besten trägt man die Werte der Basis-Simulation ein.</p>
   <table><tr><th>Planwert</th><th>pessimistisch</th><th>Basis</th><th>optimistisch</th><th>euer Planwert</th></tr>
@@ -489,6 +526,16 @@ function backtest() {
   <p class="klein">Für P${PLAN} sind die gelben Werte bereits auf die letzten Ist-Werte aktualisiert (Annahmen-Reiter links). Die Bilanz des Modells geht immer exakt auf (Probe: Aktiva − Passiva = ${fz(r.v('bi_diff'), 6)}).</p>`;
 }
 
+
+function markt2Tab() {
+  const m = N.markt2, v = res.v;
+  if (!res.m2on) return `<p>Markt 2 ist ${F.m2 ? 'angehakt, aber ohne Preis (FCU): kein Absatz' : 'nicht aktiv (Haken „Aktiv auf Markt 2“ im Formular)'}.</p><div class="warnbox">${m.text}</div>`;
+  return `<p>${m.text}</p>
+  <div class="warnbox"><b>Alles auf dieser Seite ist geschätzt.</b> Für Markt 2 gibt es noch keinen Marktforschungsbericht. Das Modell nimmt: Gesamtmarkt = ${fz(m.anteil * 100, 0)} % des potentiellen Absatzes von Markt 1, unser Anteil = ${fz(A.m2_faktor, 2)} × ein Sechstel, Preis-, Werbe- und Vertriebswirkung wie auf Markt 1. Die Szenarien streuen ±${fz(40, 0)} % zusätzlich zum Marktwachstum. Zeilen anklicken für den Rechenweg.</div>` +
+  tabelle([['m2_vol'], ['m2_anteil'], ['nachfrage2'], ['absatz2'], ['umsatz_m2'], ['k_transp', 'Transportkosten (Markt 1 + Markt 2)'], ['F_vertr2', 'Vertrieb Markt 2 (MA)'], ['F_werb2', 'Werbung Markt 2 (MEUR)']]) +
+  `<p class="klein">Erlös je Gerät ${fz(+F.preis2 * m.wechselkurs)} € (${fz(+F.preis2)} FCU × ${fz(m.wechselkurs, 2)}), Transport ${fz(m.transport)} € je Gerät, Zahlung wie Markt 1 angenommen (80 % sofort, 20 % Forderung). Markt 1 hat Lieferpriorität: Reicht die Menge nicht, fällt zuerst Markt 2 aus${sz.opt.v('absatz2') < sz.opt.v('nachfrage2') ? ` (im optimistischen Fall verkauft Markt 1 alles, Markt 2 bekommt nur ${fz(sz.opt.v('absatz2'))} Stück)` : ''}.</p>`;
+}
+
 function news() {
   const z = [['Marktwachstum', N.wachstum_text, `Szenarien ${N.wachstum.map(x => fz(x * 100) + ' %').join(' / ')}`],
     ['Einsatzstoffe', N.es_text || '', `Staffel ${N.es_preise.map(fz).join(' / ')} €; Nachlieferung ${fz(N.es_preise[0] * 1.2)} €`],
@@ -501,6 +548,8 @@ function news() {
     ['Ausschreibung', N.ausschreibung_text || '', N.ausschreibung_menge ? `Reiter „Ausschreibung P${PLAN + 1}“` : 'keine'],
     ['Arbeitszeit', N.grundprod_text || '', N.grundprod ? `Grundproduktivität ${fz(N.grundprod)} Stück je Mitarbeiter statt 50` : ''],
     ['Sozialplan', N.sp_text || '', N.sp_ab_erster ? 'Sozialplankosten in der Fertigung ab der ersten Entlassung (mind. 15.000 € je Entlassung angenommen)' : ''],
+    ['Markt 2', N.markt2 ? N.markt2.text : '', N.markt2 ? `Reiter „Markt 2“ (Nachfrage geschätzt, nicht gemessen); Kurs ${fz(N.markt2.wechselkurs, 2)}, Transport ${fz(N.markt2.transport)} € je Gerät` : ''],
+    ['Relaunch Gen. 1', N.relaunch ? N.relaunch.text : '', N.relaunch ? `${fz(N.relaunch.kosten, 1)} MEUR Kosten; Wirkung nur als Annahme (+${fz(A.relaunch_wirkung * 100, 1)} % Nachfrage)` : ''],
     ['Neuentwicklung Gen. 2', N.gen2_text || '', N.gen2_text ? 'nicht im Modell' : ''],
     ['Anlagen', N.anlagen_text || '', `A ${fz(N.anlagen_preis.A)} / B ${fz(N.anlagen_preis.B)} / C ${fz(N.anlagen_preis.C, 1)} MEUR`],
     ['Konjunktur', N.konj_text || '', '']].filter(r => r[1] || r[2]);
@@ -551,7 +600,7 @@ formular();
   const kopiere = async text => { try { await navigator.clipboard.writeText(text); return true; } catch (e) {
     const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* */ } t.remove(); return ok; } };
   $('expKnopf').onclick = async ev => { ev.preventDefault();
-    const b = res, erg = {}; ['absatz', 'ga_lief', 'umsatz', 'be', 'pue', 'kasse', 'ueberz', 'ausl_anl', 'ausl_pers'].forEach(k => { try { erg[k] = +(+b.v(k)).toFixed(3); } catch (e) { /* */ } });
+    const b = res, erg = {}; ['absatz', 'absatz2', 'ga_lief', 'umsatz', 'be', 'pue', 'kasse', 'ueberz', 'ausl_anl', 'ausl_pers'].forEach(k => { try { erg[k] = +(+b.v(k)).toFixed(3); } catch (e) { /* */ } });
     const text = 'TOPSIM-SPIELWIESE ' + JSON.stringify({ periode: PLAN, stand: new Date().toISOString().slice(0, 16), F, A, basis: erg });
     if (await kopiere(text)) alert('Kopiert. Jetzt im Chat einfügen (Strg+V).'); else prompt('Automatisches Kopieren ging nicht. Text markieren, kopieren (Strg+C):', text); };
   $('impKnopf').onclick = ev => { ev.preventDefault();

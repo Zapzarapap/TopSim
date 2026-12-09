@@ -54,5 +54,27 @@ for (const [n, o] of Object.entries(faelle)) { try { const r = M.rechne(sP, NP, 
 const rw = w => M.rechne(sP, NP, { ...F0, wa: w }, AP).v('es_bedarf');
 pruefe('Wertanalyse 1,0 → 0 erhöht den Bedarf, 2,0 senkt ihn', rw(0) > rw(1) && rw(2) < rw(1));
 
+
+// 5. Markt 2 und Relaunch (P4): Logik und Bilanz
+if (NP.markt2) {
+  const R = o => M.rechne(sP, NP, { ...F0, m2: true, preis2: 2150, werb2: 0, vertr2: 0, relaunch: false, neu: false, ...o }, AP), base = R({}), aus = R({ m2: false }), kein = R({ preis2: 0 });
+  pruefe('Markt 2 aktiv: Absatz Markt 2 > 0', base.v('absatz2') > 0);
+  pruefe('Markt 2 inaktiv oder ohne Preis: Absatz 0', aus.v('absatz2') === 0 && kein.v('absatz2') === 0);
+  nah('Markt 1 hat Vorrang: Absatz Markt 1 unverändert', base.v('absatz'), aus.v('absatz'), 0.5);
+  nah('Umsatz = Markt 1 + Markt 2 + Großabnehmer', base.v('umsatz'), base.v('umsatz_m1') + base.v('umsatz_m2') + base.v('umsatz_ga'), 1e-9);
+  nah('Umsatz Markt 2 = Stück × FCU × Kurs', base.v('umsatz_m2'), base.v('absatz2') * 2150 * NP.markt2.wechselkurs / 1e6, 1e-9);
+  nah('Bilanz geht mit Markt 2 auf', base.v('bi_diff'), 0, 1e-6);
+  pruefe('Markt 2 teurer → weniger Nachfrage', R({ preis2: 2300 }).v('nachfrage2') < base.v('nachfrage2'));
+  pruefe('Szenarien Markt 2 geordnet', R({}).E.nachfrage2_pess.v < R({}).E.nachfrage2_opt.v);
+  pruefe('Transportkosten Markt 2 gerechnet', base.v('k_transp') > aus.v('k_transp') + base.v('absatz2') * NP.markt2.transport / 1e6 - 1e-6);
+  pruefe('Vertrieb Markt 2 erhöht Vertriebspersonal', R({ vertr2: 10 }).v('p_vt_end') === base.v('p_vt_end') + 10);
+  pruefe('Werbung Markt 2 kostet Geld', R({ werb2: 1 }).v('k_werb') > base.v('k_werb') + 0.99);
+  nah('Forderungen enthalten 20 % von Markt 2', base.v('bi_ford'), (base.v('umsatz_m1') + base.v('umsatz_m2')) * 0.2, 1e-9);
+  if (NP.relaunch) { const rl = R({ relaunch: true }); pruefe('Relaunch erhöht Nachfrage und kostet', rl.v('nachfrage') > base.v('nachfrage') && rl.v('k_werb') > base.v('k_werb') + NP.relaunch.kosten - 1e-6); }
+  pruefe('Vorsichtsabschlag senkt Nachfrage', M.nachfrage(sP, { ...AP, vorsicht: 0 }, F0, ms).N > M.nachfrage(sP, AP, F0, ms).N);
+  for (const [n, o] of Object.entries({ m2_preis0: { preis2: 0 }, m2_riesig: { preis2: 1, werb2: 500, vertr2: 5000 }, m2_neg: { werb2: -5, vertr2: -50 } })) {
+    const r = R(o); pruefe(`Stress Markt 2 ${n}: endlich`, Number.isFinite(r.v('pue'))); nah(`Stress Markt 2 ${n}: Bilanz`, r.v('bi_diff'), 0, 1e-6); }
+}
+
 console.log(`${ok} Prüfungen ok, ${fehler} fehlgeschlagen`);
 process.exit(fehler ? 1 : 0);

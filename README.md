@@ -53,4 +53,15 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 - **Backtest P3** (Stand P2 + echte Entscheidungen): Periodenüberschuss −2,72 statt −2,47 MEUR, Kasse exakt. Teile sind an P3 kalibriert, also nicht unabhängig.
 - **Regression:** 3 Perioden gepoolt, Preiselastizität −3,0 ± 0,5. Unabhängiger Test P1+P2 → P3: Reststreuung 3,2 % je Firma, bei uns 4–5 % zu hoch (in P2 waren es 9 % zu niedrig, daher das ±5-%-Band).
 - **Gen. 2:** Der Fortschritt wird aus P3 kalibriert (150 F&E-MA → Technologie +15,65, 9 MEUR → Ökologie +21,45, 4 MEUR → Wertanalyse +0,13).
-- **P4 noch nicht im Modell:** Markt 2 (neuer Markt, FCU, Wechselkurs 1,50, Transport 75 €), Relaunch Gen. 1 (2 MEUR). Dafür fehlen die Formularfelder.
+- (erledigt am 09.12., siehe unten) Markt 2 und Relaunch waren zunächst nicht im Modell.
+
+
+## P4-Formular eingebaut (09.12.2026)
+- **Neue Felder** (nach Screenshot des TOPSIM-Formulars P4): Aktiv auf Markt 2, Preis Markt 2 (FCU), Werbung Markt 2, Vertrieb Markt 2, Relaunch, Neueinführung, Planwert Absatz Markt 2. Ausschreibung (EUR/Stück) und Großabnehmer waren schon da.
+- **Markt 2** (`nachfrage2` in `modell.js`, Reiter „Markt 2“): Gesamtmarkt = 10 % des potentiellen Absatzes Markt 1 × (1 + Wachstum); unser Anteil = Faktor 0,5 × 1/6 × Preis-/Werbe-/Vertriebswirkung wie Markt 1. Erlös = Stück × FCU × 1,50 (Handbuch S. 33: FCU = EUR / Kurs), Transport 75 € je Gerät, Zahlung wie Markt 1 (80 % sofort). Markt 1 hat Lieferpriorität. Alles Annahme (Reiter Annahmen: `m2_faktor`, `m2_konk_preis`, `m2_skala`), Szenarien ±40 %.
+- **Vertrieb Markt 2** zählt zum Vertriebspersonal (Handbuch S. 26: Umbesetzung Markt 1 → 2 ist keine Einstellung), Werbung Markt 2 zu den Werbekosten.
+- **Relaunch Gen. 1:** 2 MEUR einmalig, Nachfrage-Wirkung geraten (+3 %, `relaunch_wirkung`); die Hinweise zeigen Netto-Effekt und Break-even.
+- **Neueinführung Gen. 2:** nur Prüfung der Indizes (Schätzung) und Warnung, Wirkung nicht im Modell.
+- **Vorsichtsabschlag** −3 % auf die Nachfrage (`vorsicht`), weil P3 zu hoch lag. Risikovorsorge, keine Messung.
+- **Hinweisfeld:** listet alles, was nicht bestimmbar ist (Markt-2-Anteil, Konkurrenzpreis in FCU, Werbe-/Vertriebswirkung, Zahlungsziel, Relaunch-Wirkung, Gen.-2-Folgen); Warnung bei Instandhaltung, die die Kapazität senkt (TOPSIM-Vorbelegung hat Typ C = 0).
+- **Startwerte P4** sind Platzhalter (nicht die TOPSIM-Vorbelegung, siehe `entscheidung.quelle`). `tools/test.mjs`: 102 Prüfungen.
