@@ -71,7 +71,7 @@ if (NP.markt2) {
   pruefe('Werbung Markt 2 kostet Geld', R({ werb2: 1 }).v('k_werb') > base.v('k_werb') + 0.99);
   nah('Forderungen enthalten 20 % von Markt 2', base.v('bi_ford'), (base.v('umsatz_m1') + base.v('umsatz_m2')) * 0.2, 1e-9);
   if (NP.relaunch) { const rl = R({ relaunch: true }); pruefe('Relaunch erhöht Nachfrage und kostet', rl.v('nachfrage') > base.v('nachfrage') && rl.v('k_werb') > base.v('k_werb') + NP.relaunch.kosten - 1e-6); }
-  pruefe('Vorsichtsabschlag senkt Nachfrage', M.nachfrage(sP, { ...AP, vorsicht: 0 }, F0, ms).N > M.nachfrage(sP, AP, F0, ms).N);
+  pruefe('Vorsichtsabschlag senkt Nachfrage', M.nachfrage(sP, { ...AP, vorsicht: 0 }, F0, ms).N > M.nachfrage(sP, { ...AP, vorsicht: -0.03 }, F0, ms).N);
   for (const [n, o] of Object.entries({ m2_preis0: { preis2: 0 }, m2_riesig: { preis2: 1, werb2: 500, vertr2: 5000 }, m2_neg: { werb2: -5, vertr2: -50 } })) {
     const r = R(o); pruefe(`Stress Markt 2 ${n}: endlich`, Number.isFinite(r.v('pue'))); nah(`Stress Markt 2 ${n}: Bilanz`, r.v('bi_diff'), 0, 1e-6); }
 }

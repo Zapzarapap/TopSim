@@ -62,6 +62,6 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 - **Vertrieb Markt 2** zählt zum Vertriebspersonal (Handbuch S. 26: Umbesetzung Markt 1 → 2 ist keine Einstellung), Werbung Markt 2 zu den Werbekosten.
 - **Relaunch Gen. 1:** 2 MEUR einmalig, Nachfrage-Wirkung geraten (+3 %, `relaunch_wirkung`); die Hinweise zeigen Netto-Effekt und Break-even.
 - **Neueinführung Gen. 2:** nur Prüfung der Indizes (Schätzung) und Warnung, Wirkung nicht im Modell.
-- **Vorsichtsabschlag** −3 % auf die Nachfrage (`vorsicht`), weil P3 zu hoch lag. Risikovorsorge, keine Messung.
+- **Vorsichtsabschlag** (`vorsicht`) steht seit 09.12. auf 0 (Team: Gen. 2 soll die Nachfrage erhöhen, das Modell kann diesen Effekt nicht schätzen). Der Hinweis erscheint nur, wenn er ungleich 0 ist.
 - **Hinweisfeld:** listet alles, was nicht bestimmbar ist (Markt-2-Anteil, Konkurrenzpreis in FCU, Werbe-/Vertriebswirkung, Zahlungsziel, Relaunch-Wirkung, Gen.-2-Folgen); Warnung bei Instandhaltung, die die Kapazität senkt (TOPSIM-Vorbelegung hat Typ C = 0).
 - **Startwerte P4** sind Platzhalter (nicht die TOPSIM-Vorbelegung, siehe `entscheidung.quelle`). `tools/test.mjs`: 102 Prüfungen.

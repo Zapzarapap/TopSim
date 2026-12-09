@@ -178,7 +178,7 @@ export function standardAnnahmen(stand, N) {
     eigenfaktor: ms ? +ms.eigen.toFixed(4) : 0,
     prognose_fehler: KAL.prognose.fehler,
     spillover: 0,
-    vorsicht: -0.03,
+    vorsicht: 0,
     m2_faktor: 0.5, m2_konk_preis: Math.round(Math.round(avg(k(mk.preis)) * 1.02) / ((N.markt2 && N.markt2.wechselkurs) || 1.5)), m2_skala: 1, relaunch_wirkung: 0.03,
     fluk_ek: fl.ek[0] / fl.ek[1], fluk_vw: fl.vw[0] / fl.vw[1], fluk_fe: fl.fe[0] / fl.fe[1], fluk_fue: fl.fue[0] / fl.fue[1], fluk_vt: fl.vt[0] / fl.vt[1],
     fehl: ft.fehlzeiten[0] / ft.fehlzeiten[1],
