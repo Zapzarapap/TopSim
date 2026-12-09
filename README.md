@@ -65,3 +65,12 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 - **Vorsichtsabschlag** (`vorsicht`) steht seit 09.12. auf 0 (Team: Gen. 2 soll die Nachfrage erhöhen, das Modell kann diesen Effekt nicht schätzen). Der Hinweis erscheint nur, wenn er ungleich 0 ist.
 - **Hinweisfeld:** listet alles, was nicht bestimmbar ist (Markt-2-Anteil, Konkurrenzpreis in FCU, Werbe-/Vertriebswirkung, Zahlungsziel, Relaunch-Wirkung, Gen.-2-Folgen); Warnung bei Instandhaltung, die die Kapazität senkt (TOPSIM-Vorbelegung hat Typ C = 0).
 - **Startwerte P4** sind Platzhalter (nicht die TOPSIM-Vorbelegung, siehe `entscheidung.quelle`). `tools/test.mjs`: 102 Prüfungen.
+
+## Gen. 2 im Modell (Neueinführung angehakt)
+
+- Einkaufspreise Gen. 2 je Staffel (600/500/400/350 €), Betriebsstoffe 40 €/Stück, 1 Einheit Einsatzstoffe je Gerät.
+- Fertigung: 50 Stück je Mitarbeiter als Basis der Produktivität (statt 50 × Gen.-1-Faktoren ersetzt nur die Grundleistung, die übrigen Faktoren bleiben).
+- Kapazität der Anlagen: 0,9 Kapazitätseinheiten je Gerät.
+- Gen.-1-Fertiglager geht in der Einführungsperiode als Restposten an Auslandskunden (80 % der Herstellkosten), der Rest wird verschrottet.
+- Neuerungseffekt auf die Nachfrage Markt 1: +10 % (Annahme, Hebel im Reiter Annahmen). Die Nachricht sagt nur „deutlich höher“.
+- Nicht gesetzt: Wirkung auf spätere Perioden.

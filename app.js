@@ -63,7 +63,7 @@ const FELDER = {
     ['Produktentwicklung', [['tech', 'Mitarbeiterendbestand Technologie', 'Personen', 1], ['oeko', 'Ökologie', 'MEUR', 0.25], ['wa', 'Wertanalyse', 'MEUR', 0.25],
       ...(stand.neuentwicklung ? [['tech2', 'Technologie Gen. 2 (Mitarbeiterendbestand)', 'Personen, Neuentwicklung', 1], ['oeko2', 'Ökologie Gen. 2', 'MEUR', 0.25], ['wa2', 'Wertanalyse Gen. 2', 'MEUR', 0.25]] : [])]],
     ['Sonstige Märkte – Copy Classic', [['ga', 'Großabnehmer', `Stück (max. ${fz(N.ga_max)} à ${fz(N.ga_preis)} €)`, 500], ['aus_preis', 'Ausschreibung (Gebot)', `EUR/Stück, Lieferung P${PLAN + 1}`, 10]]],
-    ...(N.relaunch ? [['Relaunch und Neueinführung', [['relaunch', 'Relaunch? Copy Classic', `einmalig ${fz(N.relaunch.kosten, 1)} MEUR, nur solange Gen. 2 nicht eingeführt`, 'check'], ['neu', 'Neueinführung? Copy Classic (Gen. 2)', 'Wirkung nicht im Modell', 'check']]]] : []),
+    ...(N.relaunch ? [['Relaunch und Neueinführung', [['relaunch', 'Relaunch? Copy Classic', `einmalig ${fz(N.relaunch.kosten, 1)} MEUR, nur solange Gen. 2 nicht eingeführt`, 'check'], ['neu', 'Neueinführung? Copy Classic (Gen. 2)', 'Produktion, Einsatzstoffe, Kapazität und Neuerungseffekt sind modelliert (Neuerungseffekt ist Annahme)', 'check']]]] : []),
     ['Marktforschung', [['mafo', 'Marktforschungsbericht', `${fz(N.mafo ?? 0.1, 2)} MEUR`, 'check']]],
   ]],
   fertigung: ['Einkauf und Fertigung', [
@@ -117,7 +117,7 @@ function formular() {
 
 function annahmenHtml() {
   const gruppen = [
-    ['Nachfrage und Konkurrenz', ['absatz_fix', 'wachstum', 'wachstum_pess', 'wachstum_opt', 'konk_preis', 'konk_preis_spanne', 'konk_werbung', 'konk_vertrieb', 'eigenfaktor', 'vorsicht', 'spillover']],
+    ['Nachfrage und Konkurrenz', ['absatz_fix', 'wachstum', 'wachstum_pess', 'wachstum_opt', 'konk_preis', 'konk_preis_spanne', 'konk_werbung', 'konk_vertrieb', 'eigenfaktor', 'vorsicht', 'neuerung', 'spillover']],
     ...(N.markt2 ? [['Markt 2 und Relaunch (alles geschätzt)', ['m2_faktor', 'm2_konk_preis', 'm2_skala', 'relaunch_wirkung']]] : []),
     ['Personal und Produktivität', ['fluk_fe', 'fehl', 'motiv', 'quali', 'lern', 'fluk_ek', 'fluk_vw', 'fluk_fue', 'fluk_vt']],
     ['Material und Fertigung', ['wa_index', 'nacharbeit']],
@@ -230,7 +230,7 @@ function hinweise() {
   if (F.neu) {
     const nw = stand.neuentwicklung, g1 = [W0(stand.fertigung.tech_index), W0(stand.fertigung.oeko_index), W0(stand.fertigung.wa_index)], g2 = [v('g2_tech'), v('g2_oeko'), v('g2_wa')];
     const okI = g2.every((x, i) => x > g1[i]);
-    add('rot', `<b>Neueinführung Gen. 2 angehakt:</b> Gen. 2 läge laut Schätzung bei Technologie ${fz(g2[0], 1)} / Ökologie ${fz(g2[1], 1)} / Wertanalyse ${fz(g2[2], 2)} gegenüber Gen. 1 ${fz(g1[0], 1)} / ${fz(g1[1], 1)} / ${fz(g1[2], 2)} → Voraussetzung ${okI ? 'laut Schätzung erfüllt' : 'NICHT erfüllt (Umsatzeinbruch droht)'}. Unklar, ob die Indizes zu Beginn oder am Ende der Periode zählen. Kosten, Kapazität (0,9 je Gerät), Einsatzstoffe und Marktwirkung von Gen. 2 sind <b>nicht im Modell</b>: die Zahlen hier sind dann nicht verwertbar.`);
+    add('rot', `<b>Neueinführung Gen. 2 angehakt:</b> Gen. 2 läge laut Schätzung bei Technologie ${fz(g2[0], 1)} / Ökologie ${fz(g2[1], 1)} / Wertanalyse ${fz(g2[2], 2)} gegenüber Gen. 1 ${fz(g1[0], 1)} / ${fz(g1[1], 1)} / ${fz(g1[2], 2)} → Voraussetzung ${okI ? 'laut Schätzung erfüllt' : 'NICHT erfüllt (Umsatzeinbruch droht)'}. Unklar, ob die Indizes zu Beginn oder am Ende der Periode zählen. Produktion von Gen. 2 (50 Stück je MA, 0,9 Kapazitätseinheiten je Gerät, Einsatzstoffe, Betriebsstoffe) ist im Modell. Die Nachfragewirkung (Neuerungseffekt) ist eine <b>Annahme</b> (Reiter Annahmen), kein gemessener Wert.`);
   } else if (+F.tech2 > 0 && v('g2_tech') != null && stand.neuentwicklung) {
     const g1 = [W0(stand.fertigung.tech_index), W0(stand.fertigung.oeko_index), W0(stand.fertigung.wa_index)], g2 = [v('g2_tech'), v('g2_oeko'), v('g2_wa')];
     if (g2.every((x, i) => x > g1[i])) add('info', `Gen. 2 läge nach P${PLAN} laut Schätzung bei allen drei Indizes über Gen. 1 (${g2.map((x, i) => fz(x, i === 2 ? 2 : 1) + ' vs. ' + fz(g1[i], i === 2 ? 2 : 1)).join(' · ')}): Neueinführung wäre ab dann möglich. Die Schätzung beruht auf je einer Beobachtung (P3).`);
@@ -550,7 +550,7 @@ function news() {
     ['Sozialplan', N.sp_text || '', N.sp_ab_erster ? 'Sozialplankosten in der Fertigung ab der ersten Entlassung (mind. 15.000 € je Entlassung angenommen)' : ''],
     ['Markt 2', N.markt2 ? N.markt2.text : '', N.markt2 ? `Reiter „Markt 2“ (Nachfrage geschätzt, nicht gemessen); Kurs ${fz(N.markt2.wechselkurs, 2)}, Transport ${fz(N.markt2.transport)} € je Gerät` : ''],
     ['Relaunch Gen. 1', N.relaunch ? N.relaunch.text : '', N.relaunch ? `${fz(N.relaunch.kosten, 1)} MEUR Kosten; Wirkung nur als Annahme (+${fz(A.relaunch_wirkung * 100, 1)} % Nachfrage)` : ''],
-    ['Neuentwicklung Gen. 2', N.gen2_text || '', N.gen2_text ? 'nicht im Modell' : ''],
+    ['Neuentwicklung Gen. 2', N.gen2_text || '', N.gen2_text ? 'Produktion modelliert; Markteffekt nur als Annahme (Neuerungseffekt)' : ''],
     ['Anlagen', N.anlagen_text || '', `A ${fz(N.anlagen_preis.A)} / B ${fz(N.anlagen_preis.B)} / C ${fz(N.anlagen_preis.C, 1)} MEUR`],
     ['Konjunktur', N.konj_text || '', '']].filter(r => r[1] || r[2]);
   return `<table><tr><th>Thema</th><th style="text-align:left">Wirtschaftsnachricht P${PLAN}</th><th style="text-align:left">so im Modell</th></tr>${z.map(([a, b, c]) => `<tr><td>${a}</td><td style="text-align:left">${b}</td><td style="text-align:left">${c}</td></tr>`).join('')}</table>`;

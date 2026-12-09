@@ -179,6 +179,7 @@ export function standardAnnahmen(stand, N) {
     prognose_fehler: KAL.prognose.fehler,
     spillover: 0,
     vorsicht: 0,
+    neuerung: 0.10,
     m2_faktor: 0.5, m2_konk_preis: Math.round(Math.round(avg(k(mk.preis)) * 1.02) / ((N.markt2 && N.markt2.wechselkurs) || 1.5)), m2_skala: 1, relaunch_wirkung: 0.03,
     fluk_ek: fl.ek[0] / fl.ek[1], fluk_vw: fl.vw[0] / fl.vw[1], fluk_fe: fl.fe[0] / fl.fe[1], fluk_fue: fl.fue[0] / fl.fue[1], fluk_vt: fl.vt[0] / fl.vt[1],
     fehl: ft.fehlzeiten[0] / ft.fehlzeiten[1],
@@ -199,6 +200,7 @@ export const ANNAHMEN = {
   konk_vertrieb: ['Ø-Vertriebsmitarbeiter der Konkurrenz', 'Anzahl', 'schaetz', 'Annahme: Ø der Konkurrenz in der Vorperiode (TNB02)'],
   eigenfaktor: ['Eigenfaktor U1 (was das Modell bei uns nicht erklärt)', '%', 'kalib', 'Mittlere Abweichung unseres potentiellen Absatzes von der Modellkurve über alle Perioden mit Preisunterschieden (Bekanntheit, Zufriedenheit, Technologie). Schwankt zwischen den Perioden um ±1–2 %.'],
   spillover: ['Zusatznachfrage durch Lieferengpässe der Konkurrenz', 'Stück', 'schaetz', 'Handbuch S. 14: 80 % ungedeckter Nachfrage gehen an die anderen. P1 bekamen wir so ca. +1.500 Stück. Nicht planbar, daher Standard 0.'],
+  neuerung: ['Neuerungseffekt Gen. 2 auf die Nachfrage Markt 1', '%', 'schaetz', 'Nur wirksam, wenn Gen. 2 eingeführt wird. Die Nachricht sagt „deutlich höherer Absatz in der Einführungsperiode“, nicht wie viel. 10 % ist geraten. Wirkung auf spätere Perioden nicht gesetzt.'],
   vorsicht: ['Vorsichtsabschlag auf die Nachfrage (Markt 1 und 2)', '%', 'schaetz', 'Bewusst vorsichtig angesetzt, weil die Nachfrage in P3 zu hoch geschätzt war. Die Rückwärtstests sind uneinheitlich (P2: Modell 9 % zu niedrig, P3: 4–5 % zu hoch), der Abschlag ist also keine Messung, sondern Risikovorsorge. 0 = ohne.'],
   m2_faktor: ['Markt 2: unser Anteil im Verhältnis zum fairen Sechstel', 'Faktor', 'schaetz', 'Nicht bekannt. Neuer Markt ohne Bekanntheit, Zufriedenheit oder Vertriebsnetz, deshalb 0,5 statt 1,0 angesetzt. Das ist die größte Unsicherheit bei Markt 2.'],
   m2_konk_preis: ['Markt 2: Ø-Preis der Konkurrenz', 'FCU', 'schaetz', 'Nicht bekannt. Angenommen: Konkurrenzpreis Markt 1 (Annahme oben) geteilt durch den Wechselkurs. Handbuch S. 33: FCU-Preis = EUR-Preis / Kurs (3.000 € bei 1,40 = 2.143 FCU).'],
@@ -244,7 +246,7 @@ export function rechne(stand, N, F, A, opt = {}) {
   def('F_m2', 'Aktiv auf Markt 2', '', m2an ? 1 : 0, { s: 'ein', f: m2an ? 'Ja' : 'Nein' });
   ein('preis2', 'Preis Markt 2', 'FCU', F.preis2); ein('werb2', 'Werbung Markt 2', 'MEUR', m2an ? F.werb2 : 0); ein('vertr2', 'Vertrieb Markt 2', 'MA', m2an ? F.vertr2 : 0);
   def('F_relaunch', 'Relaunch Copy Classic', '', F.relaunch ? 1 : 0, { s: 'ein', f: F.relaunch ? 'Ja' : 'Nein' });
-  def('F_neu', 'Neueinführung Gen. 2', '', F.neu ? 1 : 0, { s: 'ein', f: F.neu ? 'Ja (Wirkung nicht im Modell)' : 'Nein' });
+  def('F_neu', 'Neueinführung Gen. 2', '', F.neu ? 1 : 0, { s: 'ein', f: F.neu ? 'Ja: Gen.-2-Produktion (Preise, Kapazität, Personal, Betriebsstoffe), Neuerungseffekt, Gen.-1-Restposten' : 'Nein' });
   const ann = (k, v) => { const a = ANNAHMEN[k]; return def('A_' + k, a[0], a[1], a[1] === '%' ? n(v) * 100 : n(v), { s: a[2], q: 'Annahme (im Reiter „Annahmen“ änderbar)', n: a[3] }); };
   Object.keys(ANNAHMEN).forEach(k => { if (k !== 'absatz_fix') ann(k, A[k]); });
 
@@ -266,9 +268,10 @@ export function rechne(stand, N, F, A, opt = {}) {
   const [poRef, poIdx] = r('po_ref');
   const poi = def('idx_po', 'Prozessoptimierungsindex', 'Index', 1 + poIdx * Math.min(n(F.po), poRef) / poRef + 0.5 * poIdx * Math.max(0, n(F.po) - poRef) / poRef, { s: n(F.po) > 0 ? 'schaetz' : 'regel', d: ['F_po'],
     f: `1 + 0,04 × ${fz(n(F.po), 2)} / 2,5${n(F.po) > poRef ? ' (über 2,5 MEUR halbe Wirkung angenommen)' : ''}`, q: R.po_ref[1], n: 'Ob der Index nur in der Periode der Ausgabe wirkt oder dauerhaft bleibt, ist nicht bekannt. Prozessoptimierung erhöht laut Handbuch auch die Fehlzeiten (nicht eingerechnet).' });
-  const prod = def('produktivitaet', 'Produktivität je Mitarbeiter', 'Stück/MA', (N.grundprod || r('grundprod')) * poi * einarb * n(A.quali) * n(A.motiv) * n(A.lern),
+  const gen2 = !!F.neu && !!N.gen2, gen2Base = gen2 ? N.gen2.ma_prod : (N.grundprod || r('grundprod'));
+  const prod = def('produktivitaet', 'Produktivität je Mitarbeiter', 'Stück/MA', gen2Base * poi * einarb * n(A.quali) * n(A.motiv) * n(A.lern),
     { s: 'kalib', d: ['idx_po', 'idx_einarb', 'A_quali', 'A_motiv', 'A_lern'], q: 'Handbuch S. 29: Grundproduktivität × Produktivitätsindex I (PO × Einarbeitung × Qualifizierung × Motivation) × Index II',
-      f: `${fz(N.grundprod || r('grundprod'))} × ${fz(poi, 3)} × ${fz(einarb, 3)} × ${fz(n(A.quali), 3)} × ${fz(n(A.motiv), 3)} × ${fz(n(A.lern), 3)}`, n: 'Probe P1: 50 × 1 × 0,989 × 1 × 1,013 × 1 = 50,09 = TNB03.' + (N.grundprod && N.grundprod !== r('grundprod') ? ' Ab P3: 35-Stunden-Woche → Grundproduktivität ' + N.grundprod + ' statt 50 (Wirtschaftsnachrichten).' : '') });
+      f: `${fz(gen2Base)} × ${fz(poi, 3)} × ${fz(einarb, 3)} × ${fz(n(A.quali), 3)} × ${fz(n(A.motiv), 3)} × ${fz(n(A.lern), 3)}`, n: 'Probe P1: 50 × 1 × 0,989 × 1 × 1,013 × 1 = 50,09 = TNB03.' + (N.grundprod && N.grundprod !== r('grundprod') ? ' Ab P3: 35-Stunden-Woche → Grundproduktivität ' + N.grundprod + ' statt 50 (Wirtschaftsnachrichten).' : '') });
   const kapPers = def('kap_pers', 'Personalkapazität (ohne Überstunden)', 'Stück', einsetzbar * prod, { s: 'kalib', d: ['fe_einsetzbar', 'produktivitaet'], f: `${fz(einsetzbar)} × ${fz(prod, 2)}` });
 
   // =========================== ANLAGEN ===========================
@@ -302,15 +305,16 @@ export function rechne(stand, N, F, A, opt = {}) {
     if (a.neu) invAnl += a.bw;
   });
   def('kap_anl', 'Anlagenkapazität (ohne Überstunden)', 'Stück', kapAnl, { d: kapD, f: kapD.map(k => fz(V(k))).join(' + ') || '0', q: 'TNB03: Summe verfügbare Kapazität' });
+  const kapEinh = gen2 ? N.gen2.kap_einheiten : 1, kapStk = kapAnl / kapEinh;   // Gen. 2: 0,9 Kapazitätseinheiten je Gerät
   const fert = n(F.fertigung);
   def('kap_anl_ue', 'Anlagenkapazität mit Überstunden', 'Stück', kapAnl * (1 + r('ueberstunden')), { d: ['kap_anl'], f: `${fz(kapAnl)} × 1,10`, q: R.ueberstunden[1] });
   def('kap_pers_ue', 'Personalkapazität mit Überstunden', 'Stück', kapPers * (1 + r('ueberstunden')), { s: 'kalib', d: ['kap_pers'], f: `${fz(kapPers)} × 1,10`, q: R.ueberstunden[1] });
-  const fertMax = Math.floor(Math.min(V('kap_anl_ue'), V('kap_pers_ue')) + 1e-9);
+  const fertMax = Math.floor(Math.min(kapAnl * (1 + r('ueberstunden')) / kapEinh, V('kap_pers_ue')) + 1e-9);
   const fertIst = def('fert', 'Tatsächliche Fertigung', 'Stück', Math.min(fert, fertMax), { s: fert > fertMax ? 'kalib' : 'ein', d: fert > fertMax ? ['F_fertigung', 'kap_anl_ue', 'kap_pers_ue'] : ['F_fertigung'],
     f: `min(${fz(fert)} geplant; ${fz(fertMax)} max. mit Überstunden)`, n: fert > fertMax ? `Achtung: ${fz(fert - fertMax)} Stück können nicht gefertigt werden.` : '' });
-  def('ausl_anl', 'Auslastung Anlagen', '%', kapAnl === 0 ? 0 : fertIst / kapAnl * 100, { d: ['fert', 'kap_anl'], f: `${fz(fertIst)} / ${fz(kapAnl)}`, q: 'TNB03: Fertigung / Kapazität ohne Überstunden' });
+  def('ausl_anl', 'Auslastung Anlagen', '%', kapStk === 0 ? 0 : fertIst / kapStk * 100, { d: ['fert', 'kap_anl'], f: `${fz(fertIst)} / ${fz(kapAnl)}`, q: 'TNB03: Fertigung / Kapazität ohne Überstunden' });
   def('ausl_pers', 'Auslastung Personal', '%', kapPers === 0 ? 0 : fertIst / kapPers * 100, { s: 'kalib', d: ['fert', 'kap_pers'], f: `${fz(fertIst)} / ${fz(kapPers)}`, q: 'TNB03: Fertigung / (einsetzbares Personal × Produktivität)', n: 'Probe P1: 40.500 / (835 × 50,09) = 96,84 % = TNB03.' });
-  const schicht = (fertIst > kapAnl + 0.5 || fertIst > kapPers + 0.5) ? r('zusatzschicht') : 0;
+  const schicht = (fertIst > kapStk + 0.5 || fertIst > kapPers + 0.5) ? r('zusatzschicht') : 0;
   def('k_schicht', 'Zusatzschicht', 'MEUR', schicht, { s: 'kalib', d: ['ausl_anl', 'ausl_pers'], q: R.zusatzschicht[1], f: schicht ? 'Auslastung über 100 % → 2,50 MEUR' : 'keine Überstunden → 0' });
   const benoetigt = prod === 0 ? 0 : fertIst / prod, otMa = Math.max(0, benoetigt - einsetzbar);
   def('fe_ot', 'Überstunden in Mitarbeiter-Äquivalenten', 'MA', otMa, { s: 'kalib', d: ['fert', 'produktivitaet', 'fe_einsetzbar'], f: `max(0; ${fz(fertIst)} / ${fz(prod, 2)} − ${fz(einsetzbar)})` });
@@ -341,10 +345,12 @@ export function rechne(stand, N, F, A, opt = {}) {
   def('nachfrage_pess', 'Nachfrage pessimistisch', 'Stück', np, { s: 'schaetz', d: ['nachfrage_modell', 'A_wachstum_pess', 'A_konk_preis_spanne'], f: `Wachstum ${fp(n(A.wachstum_pess))}, Konkurrenzpreis ${fz(nb.kp * (1 - n(A.konk_preis_spanne)))} €` });
   def('nachfrage_opt', 'Nachfrage optimistisch', 'Stück', no, { s: 'schaetz', d: ['nachfrage_modell', 'A_wachstum_opt', 'A_konk_preis_spanne'], f: `Wachstum ${fp(n(A.wachstum_opt))}, Konkurrenzpreis ${fz(nb.kp * (1 + n(A.konk_preis_spanne)))} €` });
   const fix_ = A.absatz_fix !== '' && A.absatz_fix != null;
-  const nachfrageV = def('nachfrage', 'Nachfrage Markt 1', 'Stück', fix_ ? n(A.absatz_fix) : (opt.szenario === 'pess' ? np : opt.szenario === 'opt' ? no : nachfrageM),
+  const neuF = gen2 ? 1 + n(A.neuerung) : 1;   // Neuerungseffekt Gen. 2 (Annahme, Nachricht: höherer Absatz in der Einführungsperiode)
+  const nachfrageV = def('nachfrage', 'Nachfrage Markt 1', 'Stück', fix_ ? n(A.absatz_fix) : (opt.szenario === 'pess' ? np : opt.szenario === 'opt' ? no : nachfrageM) * neuF,
     { s: fix_ ? 'ein' : 'schaetz', d: fix_ ? [] : ['nachfrage_modell'], f: fix_ ? 'fest vorgegeben (Annahme)' : opt.szenario ? 'Szenario ' + opt.szenario : 'Basis-Szenario' });
   const feAnf = def('fe_lager_anf', 'Fertigprodukte Lager Anfang', 'Stück', W(L.fe_menge), { s: 'ist', q: Q(L.fe_menge) });
-  const verf = def('verfuegbar', 'Verfügbare Geräte', 'Stück', feAnf + fertIst, { d: ['fe_lager_anf', 'fert'], f: `${fz(feAnf)} + ${fz(fertIst)}` });
+  const restp = gen2 ? feAnf : 0;   // Gen. 2 eingeführt: Gen.-1-Fertiglager geht als Restposten an Auslandskunden (80 % HK), Rest verschrottet
+  const verf = def('verfuegbar', 'Verfügbare Geräte', 'Stück', feAnf + fertIst - restp, { d: ['fe_lager_anf', 'fert', 'F_neu'], f: `${fz(feAnf)} + ${fz(fertIst)}${restp ? ' − ' + fz(restp) + ' Gen.-1-Restposten' : ''}` });
   const gaL = def('ga_lief', 'Lieferung Großabnehmer', 'Stück', Math.max(0, Math.min(n(F.ga), n(N.ga_max), verf)), { d: ['F_ga', 'verfuegbar'],
     f: `min(${fz(n(F.ga))} Zusage; ${fz(n(N.ga_max))} max.; ${fz(verf)} verfügbar)`, q: 'Handbuch S. 14: Großabnehmer hat Vorrang vor Markt 1, keine Transportkosten, 100 % Zahlung sofort' });
   // Absatz: hängt nur dann von der Nachfrageschätzung ab, wenn die Menge nicht knapp ist
@@ -367,10 +373,11 @@ export function rechne(stand, N, F, A, opt = {}) {
     const fuerM2 = Math.max(0, fuerM1 - absatz);
     absatz2 = def('absatz2', 'Absatz Markt 2', 'Stück', Math.min(nachfrage2V, fuerM2), { s: 'schaetz', d: ['nachfrage2', 'verfuegbar', 'absatz', 'ga_lief'], f: `min(${fz(nachfrage2V)} Nachfrage; ${fz(fuerM2)} verfügbar nach Markt 1 und Großabnehmer)`, q: 'Handbuch/Nachrichten: Markt 1 hat Lieferpriorität.', n: 'Bei Lieferengpässen verlieren wir zuerst Markt 2.' });
   } else def('absatz2', 'Absatz Markt 2', 'Stück', 0, { f: m2an ? 'Markt 2 aktiv, aber kein Preis eingetragen → kein Absatz' : 'nicht aktiv' });
+  const uRest = gen2 ? 0.8 * W(L.fe_wert) : 0;   // Restposten Gen. 1: 80 % der Herstellkosten des Lagers, MEUR
   const uM1 = def('umsatz_m1', 'Umsatz Markt 1', 'MEUR', absatz * n(F.preis) / 1e6, { d: ['absatz', 'F_preis'], f: `${fz(absatz)} × ${fe(n(F.preis))}` });
   const uM2 = def('umsatz_m2', 'Umsatz Markt 2', 'MEUR', absatz2 * n(F.preis2) * wk / 1e6, { s: absatz2 > 0 ? 'schaetz' : 'regel', d: ['absatz2', 'F_preis2'], f: `${fz(absatz2)} × ${fz(n(F.preis2))} FCU × ${fz(wk, 2)} EUR/FCU = ${fz(n(F.preis2) * wk, 0)} € je Stück`, q: 'Handbuch S. 33: Preis in FCU, Umrechnung mit dem Wechselkurs. Kursänderungen und Zahlungsziel Markt 2 sind nicht bekannt (hier: 80 % sofort wie Markt 1).' });
   const uGa = def('umsatz_ga', 'Umsatz Großabnehmer', 'MEUR', gaL * n(N.ga_preis) / 1e6, { d: ['ga_lief'], f: `${fz(gaL)} × ${fe(n(N.ga_preis))}`, q: N.quelle });
-  const umsatz = def('umsatz', 'Umsatzerlöse', 'MEUR', uM1 + uM2 + uGa, { d: ['umsatz_m1', 'umsatz_m2', 'umsatz_ga'], f: `${fz(uM1, 2)} + ${fz(uM2, 2)} + ${fz(uGa, 2)}` });
+  const umsatz = def('umsatz', 'Umsatzerlöse', 'MEUR', uM1 + uM2 + uGa + uRest, { d: ['umsatz_m1', 'umsatz_m2', 'umsatz_ga', 'F_neu'], f: `${fz(uM1, 2)} + ${fz(uM2, 2)} + ${fz(uGa, 2)}` });
   const feAbg = absatz + absatz2 + gaL;
   const feEnd = def('fe_lager_end', 'Fertigprodukte Lager Ende', 'Stück', verf - feAbg, { d: ['verfuegbar', 'absatz', 'absatz2', 'ga_lief'], f: `${fz(verf)} − ${fz(absatz)} − ${fz(absatz2)} − ${fz(gaL)}` });
 
@@ -380,14 +387,15 @@ export function rechne(stand, N, F, A, opt = {}) {
     f: `${fz(fertIst)} / ${fz(waEff, 3)}`, n: 'Probe P1: 40.500 / 1,02 = 39.706 = TNB05.' });
   const esAnf = W(L.es_menge), esAnfW = W(L.es_wert);
   def('es_anf', 'Einsatzstoffe Lager Anfang', 'Einheiten', esAnf, { s: 'ist', q: Q(L.es_menge) + ', Wert ' + fm(esAnfW) });
+  const esPr = gen2 ? N.gen2.es_preise : N.es_preise;
   const ek = n(F.einkauf), st = r('staffel'); let si = 0; st.forEach((s, i) => { if (ek >= s) si = i; });
-  const ekPreis = def('es_preis', 'Einkaufspreis je Einheit', 'EUR', ek > 0 ? N.es_preise[si] : 0, { d: ['F_einkauf'], q: R.staffel[1] + ' · Preise: ' + N.quelle,
-    f: `Bestellung ${fz(ek)} → Staffel ${si + 1}: ${N.es_preise.map(fz).join(' / ')} €`, n: si < 3 ? `Nächste Staffel ab ${fz(st[si + 1])} Einheiten: ${fz(N.es_preise[si + 1])} € je Einheit.` : '' });
+  const ekPreis = def('es_preis', 'Einkaufspreis je Einheit', 'EUR', ek > 0 ? esPr[si] : 0, { d: ['F_einkauf'], q: R.staffel[1] + ' · Preise: ' + N.quelle,
+    f: `Bestellung ${fz(ek)} → Staffel ${si + 1}: ${esPr.map(fz).join(' / ')} €`, n: si < 3 ? `Nächste Staffel ab ${fz(st[si + 1])} Einheiten: ${fz(esPr[si + 1])} € je Einheit.` : '' });
   const esZug = def('es_zugang', 'Einkauf Einsatzstoffe (Wert)', 'MEUR', ek * ekPreis / 1e6, { d: ['F_einkauf', 'es_preis'], f: `${fz(ek)} × ${fe(ekPreis)}` });
   const nachl = def('es_nachl', 'Automatische Nachlieferung', 'Einheiten', Math.max(0, bedarf - esAnf - ek), { d: ['es_bedarf', 'es_anf', 'F_einkauf'], f: `max(0; ${fz(bedarf)} − ${fz(esAnf)} − ${fz(ek)})` });
-  const nachlP = N.es_preise[0] * (1 + r('nachl'));
-  const nachlW = def('es_nachl_wert', 'Nachlieferung (Wert)', 'MEUR', nachl * nachlP / 1e6, { d: ['es_nachl'], q: R.nachl[1], f: `${fz(nachl)} × ${fe(nachlP)} (${fz(N.es_preise[0])} € + 20 %)`,
-    n: nachl > 0 ? `Mehrkosten gegenüber rechtzeitiger Bestellung: ca. ${fm(nachl * (nachlP - N.es_preise[(() => { let j = 0; st.forEach((s, i) => { if (ek + nachl >= s) j = i; }); return j; })()]) / 1e6)}.` : '' });
+  const nachlP = esPr[0] * (1 + r('nachl'));
+  const nachlW = def('es_nachl_wert', 'Nachlieferung (Wert)', 'MEUR', nachl * nachlP / 1e6, { d: ['es_nachl'], q: R.nachl[1], f: `${fz(nachl)} × ${fe(nachlP)} (${fz(esPr[0])} € + 20 %)`,
+    n: nachl > 0 ? `Mehrkosten gegenüber rechtzeitiger Bestellung: ca. ${fm(nachl * (nachlP - esPr[(() => { let j = 0; st.forEach((s, i) => { if (ek + nachl >= s) j = i; }); return j; })()]) / 1e6)}.` : '' });
   const esMenge = esAnf + ek + nachl, esWertGes = esAnfW + esZug + nachlW;
   const esAvg = esMenge === 0 ? 0 : esWertGes * 1e6 / esMenge;
   def('es_anf_wert', 'Einsatzstoffe Lager Anfang (Wert)', 'MEUR', esAnfW, { s: 'ist', q: Q(L.es_wert), f: `${fz(esAnf)} × ${fz(esAnf ? esAnfW * 1e6 / esAnf : 0, 2)} €` });
@@ -397,7 +405,7 @@ export function rechne(stand, N, F, A, opt = {}) {
     f: `${fz(bedarf)} × ${fz(esAvg, 2)} € (Ø aus (${fz(esAnfW, 2)} + ${fz(esZug, 2)} + ${fz(nachlW, 2)}) MEUR / ${fz(esMenge)})` });
   const esEnd = def('es_end', 'Einsatzstoffe Lager Ende', 'Einheiten', esMenge - bedarf, { s: 'kalib', d: ['es_anf', 'F_einkauf', 'es_nachl', 'es_bedarf'], f: `${fz(esAnf)} + ${fz(ek)} + ${fz(nachl)} − ${fz(bedarf)}` });
   const esEndW = def('es_end_wert', 'Einsatzstoffe Lager Ende (Wert)', 'MEUR', esWertGes - kEs, { s: 'kalib', d: ['es_end', 'k_es'], f: `${fz(esEnd)} × ${fz(esAvg, 2)} €` });
-  const kBs = def('k_bs', 'Betriebsstoffe', 'MEUR', fertIst * n(N.betriebsstoff) / 1e6, { d: ['fert'], q: N.betriebsstoff_text || N.quelle, f: `${fz(fertIst)} × ${fe(n(N.betriebsstoff))}` });
+  const kBs = def('k_bs', 'Betriebsstoffe', 'MEUR', fertIst * n(gen2 ? N.gen2.betriebsstoff : N.betriebsstoff) / 1e6, { d: ['fert'], q: N.betriebsstoff_text || N.quelle, f: `${fz(fertIst)} × ${fe(n(N.betriebsstoff))}` });
 
   // =========================== PERSONAL ALLER ABTEILUNGEN ===========================
   const ab = [['ek', 'Einkauf'], ['vw', 'Verwaltung'], ['fe', 'Fertigung'], ['fue', 'F&E'], ['vt', 'Vertrieb']];
@@ -490,11 +498,11 @@ export function rechne(stand, N, F, A, opt = {}) {
     { d: ['g_mat', 'g_pers', 'g_afa', 'g_sonst'], q: 'TNB09: Kosten der Stellen Einkauf + Fertigung (Gesamtkosten ohne F&E, Vertrieb, Verwaltung, Werbung, F&E-Einzelkosten, Transport)',
       f: `${fz(kGes, 2)} − F&E ${fz(kostFue, 2)} − Vertrieb ${fz(kostVt, 2)} − Verwaltung ${fz(kostVw, 2)} − Werbung ${fz(werbT, 2)} − F&E-Einzel ${fz(V('k_fue'), 2)} − Transport ${fz(kTr, 2)}`, n: 'Probe P1: 115,96 − 31,33 = 84,63 = TNB09.' });
   def('hk_stk', 'Herstellkosten je Stück', 'EUR', fertIst === 0 ? 0 : hk * 1e6 / fertIst, { d: ['hk', 'fert'], f: `${fz(hk, 2)} MEUR / ${fz(fertIst)}` });
-  const feAnfW = W(L.fe_wert), feAvg = (feAnf + fertIst) === 0 ? 0 : (feAnfW + hk) * 1e6 / (feAnf + fertIst);
+  const feAnfW = W(L.fe_wert), feAvg = gen2 ? (fertIst === 0 ? 0 : hk * 1e6 / fertIst) : (feAnf + fertIst) === 0 ? 0 : (feAnfW + hk) * 1e6 / (feAnf + fertIst);
   def('fe_anf_wert', 'Fertigprodukte Lager Anfang (Wert)', 'MEUR', feAnfW, { s: 'ist', q: Q(L.fe_wert) });
   def('fe_avg', 'Ø-Wert je Fertiggerät', 'EUR', feAvg, { d: ['fe_anf_wert', 'hk', 'fe_lager_anf', 'fert'], q: 'Handbuch S. 18: Mischkalkulation (Probe P1: (10,23 + 84,63) / 45.500 = 2.084,94 €)',
     f: `(${fz(feAnfW, 2)} + ${fz(hk, 2)}) MEUR / (${fz(feAnf)} + ${fz(fertIst)}) Stück` });
-  def('fe_abg_wert', 'Abgang Fertigprodukte (Herstellkosten des Umsatzes)', 'MEUR', feAbg * feAvg / 1e6, { d: ['fe_avg', 'absatz', 'absatz2', 'ga_lief'], f: `${fz(feAbg)} × ${fz(feAvg, 2)} €` });
+  def('fe_abg_wert', 'Abgang Fertigprodukte (Herstellkosten des Umsatzes)', 'MEUR', feAbg * feAvg / 1e6 + (gen2 ? feAnfW : 0), { d: ['fe_avg', 'absatz', 'absatz2', 'ga_lief'], f: `${fz(feAbg)} × ${fz(feAvg, 2)} €` });
   const feEndW = def('fe_end_wert', 'Fertigprodukte Lager Ende (Wert)', 'MEUR', feEnd * feAvg / 1e6, { d: ['fe_lager_end', 'hk'], q: 'Handbuch S. 18: Mischkalkulation', f: `${fz(feEnd)} × ${fz(feAvg, 2)} €` });
   const bestv = def('bestv', 'Bestandsveränderung Fertigprodukte', 'MEUR', feEndW - feAnfW, { d: ['fe_end_wert'], f: `${fz(feEndW, 2)} − ${fz(feAnfW, 2)} (Anfang)` });
   def('sk_stk', 'Selbstkosten je verkauftem Stück', 'EUR', feAbg === 0 ? 0 : (kGes - bestv) * 1e6 / feAbg, { d: ['g_mat', 'g_pers', 'g_afa', 'g_sonst', 'bestv'], f: `(${fz(kGes, 2)} − ${fz(bestv, 2)}) MEUR / ${fz(feAbg)}` });
@@ -533,7 +541,7 @@ export function rechne(stand, N, F, A, opt = {}) {
   def('steuern', 'Steuern (45 %)', 'MEUR', steuern, { d: ['gvst'], q: R.steuer[1], f: `max(0; ${fz(gvst, 2)}${vv ? ' − Verlustvortrag ' + fz(vv, 2) : ''}) × 45 %` });
   def('pue', 'Periodenüberschuss', 'MEUR', pue, { d: ['gvst', 'steuern'], f: `${fz(gvst, 2)} − ${fz(steuern, 2)}` });
 
-  def('ez_akt', 'Einzahlungen Umsatz dieser Periode', 'MEUR', (uM1 + uM2) * r('zahl_sofort') + uGa, { d: ['umsatz_m1', 'umsatz_m2', 'umsatz_ga'], q: R.zahl_sofort[1], f: `(${fz(uM1, 2)} + ${fz(uM2, 2)}) × 80 % + ${fz(uGa, 2)} × 100 %` });
+  def('ez_akt', 'Einzahlungen Umsatz dieser Periode', 'MEUR', (uM1 + uM2) * r('zahl_sofort') + uGa + uRest, { d: ['umsatz_m1', 'umsatz_m2', 'umsatz_ga'], q: R.zahl_sofort[1], f: `(${fz(uM1, 2)} + ${fz(uM2, 2)}) × 80 % + ${fz(uGa, 2)} × 100 %` });
   def('ez_vp', 'Einzahlungen aus Vorperiode', 'MEUR', ezVp, { s: 'ist', q: 'TNB15 Vorperiode: Forderungen + Wertpapiere', f: `${fz(W(B.forderungen), 2)} + ${fz(W(B.wertpapiere), 2)}` });
   def('ez_desinv', 'Resterlös Anlagenverkauf', 'MEUR', rest, { d: [], q: 'Handbuch S. 21', f: rest ? 'Restbuchwert × 20/25/30 %' : 'kein Verkauf' });
   def('ez_kredit', 'Aufnahme Kredite', 'MEUR', n(F.kurz) + n(F.lang), { d: ['F_kurz', 'F_lang'], f: `${fz(n(F.kurz), 2)} + ${fz(n(F.lang), 2)}` });

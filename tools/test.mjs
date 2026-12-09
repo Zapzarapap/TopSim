@@ -44,6 +44,16 @@ const ms = M.marktschaetzung(sP.markt, sP.markt_hist);
 pruefe('Preiselastizität plausibel (−6 bis −2)', ms.e < -2 && ms.e > -6, `e = ${ms.e}`);
 pruefe('Werbung wirkt positiv', ms.w > 0);
 
+// 3b. Gen. 2: Produktionseffekte nur bei Neueinführung, mit den Daten aus den Nachrichten
+{ const g1 = M.rechne(sP, NP, { ...F0, neu: false, einkauf: 38000 }, AP), g2 = M.rechne(sP, NP, { ...F0, neu: true, einkauf: 38000 }, AP);
+  pruefe('Gen 2 aktiv: Einkaufspreis Staffel 2 (38.000 €) = Gen-2-Preis', g2.v('es_preis') === NP.gen2.es_preise[1]);
+  pruefe('Gen 1 unverändert: Einkaufspreis Gen-1-Preis', g1.v('es_preis') === NP.es_preise[1]);
+  nah('Gen 2: Betriebsstoffe 40 je Stück', g2.v('k_bs'), g2.v('fert') * NP.gen2.betriebsstoff / 1e6, 1e-9);
+  nah('Gen 2: Auslastung auf Gerätebasis (0,9 Einh. je Gerät)', g2.v('ausl_anl'), g2.v('fert') / (g2.v('kap_anl') / NP.gen2.kap_einheiten) * 100, 1e-6);
+  pruefe('Gen 2: Neuerungseffekt erhöht Nachfrage Markt 1', g2.v('nachfrage') > g1.v('nachfrage'));
+  pruefe('Gen 2: Gen-1-Lager nicht in verfügbaren Geräten', g2.v('verfuegbar') === g2.v('fert'));
+}
+
 // 4. Robustheit: kaputte Eingaben dürfen nichts einfrieren und die Bilanz nicht brechen
 pruefe('interp(NaN) kehrt zurück', Number.isFinite(M.interp(NaN, M.TAB.ih)));
 const faelle = { preis_leer: { preis: '' }, preis_text: { preis: 'abc' }, fert0: { fertigung: 0 }, riesig: { fertigung: 300000 }, entl: { pers_fe: -900 }, einst: { pers_fe: 2000 }, kurz_hoch: { kurz: 200 }, werb_neg: { werbung: -5 }, ih_text: { ih: 'x' } };
