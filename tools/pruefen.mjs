@@ -10,12 +10,12 @@ const nrn = Object.keys(per).filter(k => /^\d+$/.test(k)).map(Number).sort((a, b
 const BT = +process.argv[2] || Math.max(...nrn.filter(k => per[k].ist));
 const PL = +process.argv[3] || nrn[nrn.length - 1];
 export function backtest(sB, p) {
-  const A = { ...M.standardAnnahmen(sB, p.nachrichten), absatz_fix: p.ist.absatz };
+  const A = { ...M.standardAnnahmen(sB, p.nachrichten), absatz_fix: p.ist.absatz, absatz2_fix: p.ist.absatz2 ?? '' };
   return { r: M.rechne(sB, p.nachrichten, p.entscheidung, A), A };
 }
 const { r } = backtest(lade(`stand_p${BT - 1}.json`), per[BT]);
 const ist = per[BT].ist;
-const zeilen = [['absatz','absatz'],['fert','fertigung'],['kap_anl','kap_anl'],['fe_end','pers_end_fe'],['fe_fluk','fluk_fe'],['fe_fehl','fehl'],['fe_einsetzbar','einsetzbar'],['produktivitaet','produktivitaet'],['ausl_anl','ausl_anl'],['ausl_pers','ausl_pers'],['p_ek_end','pers_ek'],['p_vw_end','pers_vw'],['umw_ind','umw_ind'],
+const zeilen = [['absatz','absatz'],['absatz2','absatz2'],['umsatz_m2','umsatz_m2'],['k_restverl','k_restverl'],['fert','fertigung'],['kap_anl','kap_anl'],['fe_end','pers_end_fe'],['fe_fluk','fluk_fe'],['fe_fehl','fehl'],['fe_einsetzbar','einsetzbar'],['produktivitaet','produktivitaet'],['ausl_anl','ausl_anl'],['ausl_pers','ausl_pers'],['p_ek_end','pers_ek'],['p_vw_end','pers_vw'],['umw_ind','umw_ind'],
  ['umsatz','umsatz'],['k_es','k_es'],['k_bs','k_bs'],['k_lohn','k_lohn'],['k_eek','k_eek'],['k_pnk','k_pnk'],['k_pens','k_pens'],['k_afa_anl','k_afa_anl'],['k_verkverl','k_verkverl'],['k_afa_umw','k_afa_umw'],['k_fix','k_fix'],['k_ih','k_ih'],['k_umw','k_umw'],['k_nach','k_nach'],['k_lager','k_lager'],['k_werb','k_werb'],['k_fue','k_fue'],['k_transp','k_transp'],
  ['hk_stk','hk_stk'],['bestv','bestv'],['be','be'],['zinsen','zinsen'],['steuern','steuern'],['pue','pue'],['kasse','kasse'],['bi_ford','ford'],['es_end_wert','es_wert'],['bi_masch','maschinen'],['bi_ek','ek'],['bi_aktiva','bilanzsumme'],['ez_sum','ez_sum'],['az_sum','az_sum'],['az_pers','az_pers'],['az_mat','az_mat'],['ocf','ocf'],['ekr','ekr'],['pq','pq']];
 console.log(`Backtest P${BT} (Stand Ende P${BT - 1} + echte Entscheidungen P${BT}, Absatz = Ist):`);

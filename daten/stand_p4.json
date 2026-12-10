@@ -1,0 +1,471 @@
+{
+ "titel": "Stand Ende Periode 4 (Ausgangslage für die Planung von Periode 5)",
+ "periode": 4,
+ "quelle": "Sammelbericht Periode 4 (reports.xls), Unternehmen 1",
+ "bilanz": {
+  "kasse": [
+   8.54,
+   "Bilanz P4: Kassenbestand"
+  ],
+  "forderungen": [
+   33.3,
+   "Bilanz P4: Forderungen aus L&L (20 % von Umsatz Markt 1 + Markt 2 = 166,50; fließen in P5 zu)"
+  ],
+  "wertpapiere": [
+   0,
+   "Bilanz P4: Wertpapiere"
+  ],
+  "kredit_kurz": [
+   15.0,
+   "Bilanz P4: Verbindlichkeiten Restlaufzeit unter 1 Periode (werden in P5 automatisch getilgt)"
+  ],
+  "ueberziehung": [
+   0,
+   "Bilanz P4: Überziehungskredit"
+  ],
+  "kredit_lang": [
+   0,
+   "Bilanz P4: Verbindlichkeiten Restlaufzeit über 10 Perioden"
+  ],
+  "zins_lang": [
+   0,
+   "kein langfristiger Kredit vorhanden"
+  ],
+  "pensionen": [
+   23.89,
+   "Bilanz P4: Pensionsrückstellungen"
+  ],
+  "gez_kapital": [
+   15.0,
+   "Bilanz P4"
+  ],
+  "kapitalruecklage": [
+   2.5,
+   "Bilanz P4"
+  ],
+  "gewinnruecklage": [
+   7.5,
+   "Bilanz P4"
+  ],
+  "gewinnvortrag": [
+   37.84,
+   "GuV P4 Ergebnisverwendung: Gewinnvortrag nach PÜ P4 (21,68 + 16,16; = max. Dividende in P5)"
+  ],
+  "eigenkapital": [
+   62.84,
+   "Bilanz P4: Eigenkapital"
+  ],
+  "grundstuecke": [
+   6.75,
+   "Bilanz P4: Grundstücke und Bauten"
+  ],
+  "maschinen": [
+   46.7,
+   "Bilanz P4: Maschinen und Betriebsausstattung (Anlagen 44,00 + Umwelttechnik 2,70)"
+  ],
+  "verlustvortrag": [
+   0,
+   "Kein Verlustvortrag: P4 wurde ohne Verrechnung des P3-Verlusts besteuert (45 % × 29,38 = 13,22; P3-Verlust 2,47 mit Gewinnvortrag verrechnet)"
+  ]
+ },
+ "lager": {
+  "es_menge": [
+   2111,
+   "Lagerbericht P4: Lagerendbestand Einsatzstoffe"
+  ],
+  "es_wert": [
+   0.87,
+   "Lagerbericht P4: Lagerendbestand Einsatzstoffe (411,88 EUR/Stück)"
+  ],
+  "fe_menge": [
+   3271,
+   "Lagerbericht P4: Lagerendbestand Fertigprodukte"
+  ],
+  "fe_wert": [
+   5.57,
+   "Lagerbericht P4: Lagerendbestand Fertigprodukte (1.701,95 EUR/Stück)"
+  ]
+ },
+ "personal": {
+  "ek": [
+   27,
+   "Personalbericht P4: Endbestand Einkauf"
+  ],
+  "vw": [
+   234,
+   "Personalbericht P4: Endbestand Verwaltung"
+  ],
+  "fe": [
+   1237,
+   "Personalbericht P4: Endbestand Fertigung"
+  ],
+  "fue": [
+   120,
+   "Personalbericht P4: Endbestand F&E"
+  ],
+  "vt": [
+   125,
+   "Personalbericht P4: Endbestand Vertrieb (Markt 1: 110, Markt 2: 15)"
+  ]
+ },
+ "fluktuation": {
+  "hinweis": "Abgänge durch Fluktuation in P4 und Anfangsbestand P4 (Personalbericht)",
+  "ek": [
+   1,
+   23
+  ],
+  "vw": [
+   9,
+   225
+  ],
+  "fe": [
+   78,
+   1315
+  ],
+  "fue": [
+   6,
+   150
+  ],
+  "vt": [
+   10,
+   110
+  ]
+ },
+ "fertigung": {
+  "fehlzeiten": [
+   32,
+   1237,
+   "Fertigungsbericht P4: Fehlzeiten 32 bei Personalbestand 1.237 (P3: 48 von 1.315)"
+  ],
+  "nacharbeit": [
+   2.64,
+   61900,
+   "Kostenartenrechnung P4: Nacharbeit/Ausschuss 2,64 MEUR bei 61.900 Stück (0 % neue Mitarbeiter)"
+  ],
+  "nacharbeit_vp": [
+   2.78,
+   54000,
+   "P3: 2,78 MEUR bei 54.000 Stück"
+  ],
+  "motivationsindex": [
+   1.002,
+   "Fertigungsbericht P4: Motivationsindex (Motivation 68,07)"
+  ],
+  "produktivitaet": [
+   53.73,
+   "Fertigungsbericht P4: Fertigungskapazität pro Mitarbeiter (Gen. 2: 50 × 1,032 × 1,041)"
+  ],
+  "kum_fertigung": [
+   240400,
+   "178.500 (bis P3) + 61.900 (P4)"
+  ],
+  "po_budget": [
+   0,
+   "Fertigungsbericht P4: Prozessoptimierung"
+  ],
+  "training": [
+   1000,
+   "Fertigungsbericht P4: Trainingsausgaben pro Mitarbeiter"
+  ],
+  "umwelt_kum": [
+   4.5,
+   "Fertigungsbericht P4: kumulierte Investitionen in Umweltanlagen"
+  ],
+  "wa_index": [
+   1.05,
+   "F&E-Bericht P4: Wertanalyseindex Gen. 2 (Materialeinsatz 61.900 / 1,05 = 58.952 Einheiten laut Lagerbericht)"
+  ],
+  "wa_index_vp": [
+   1.03,
+   "P3: Wertanalyseindex Gen. 2"
+  ],
+  "tech_index": [
+   109.22,
+   "F&E-Bericht P4: Technologieindex Gen. 2 (120 F&E-MA = 5,64 MEUR)"
+  ],
+  "oeko_index": [
+   115.58,
+   "F&E-Bericht P4: Ökologieindex Gen. 2 (4 MEUR)"
+  ],
+  "neu_anteil": [
+   0.0,
+   "Fertigungsbericht P4: Neue Mitarbeiter 0,0 % (keine Einstellungen in P4)"
+  ]
+ },
+ "anlagen": [
+  {
+   "typ": "A",
+   "nr": 4,
+   "bp": -5,
+   "bw": 20.0,
+   "rlz": 0,
+   "afa": 2.0,
+   "rbw": 0.0,
+   "fix": 0.25,
+   "norm": 13500,
+   "umw": 98,
+   "q": "Fertigungsbericht P4, Typ A Nr. 4 (Restlaufzeit 0, voll abgeschrieben; laut Handbuch S. 19 weiter voll einsetzbar)"
+  },
+  {
+   "typ": "C",
+   "nr": 5,
+   "bp": 2,
+   "bw": 22.5,
+   "rlz": 12,
+   "afa": 1.5,
+   "rbw": 18.0,
+   "fix": 2.5,
+   "norm": 22000,
+   "umw": 110,
+   "q": "Fertigungsbericht P4, Typ C Nr. 5"
+  },
+  {
+   "typ": "C",
+   "nr": 6,
+   "bp": 3,
+   "bw": 30.0,
+   "rlz": 13,
+   "afa": 2.0,
+   "rbw": 26.0,
+   "fix": 2.5,
+   "norm": 22000,
+   "umw": 110,
+   "q": "Fertigungsbericht P4, Typ C Nr. 6"
+  }
+ ],
+ "rationalisierung": {
+  "A": 1.0,
+  "B": 1.0,
+  "C": 1.0
+ },
+ "umsatz": [
+  185.05,
+  "GuV P4: Umsatzerlöse (Basis für Personalbedarf Einkauf/Verwaltung)"
+ ],
+ "rating": [
+  "AA",
+  "Unternehmenskennzahlen P4: Kreditrating P4 (BB → AA) → bestimmt die Zinsänderung in P5"
+ ],
+ "vorperiode": {
+  "preis": 3225,
+  "werbung": 9.0,
+  "vertrieb": 110,
+  "ci": 4.0,
+  "absatz": 44847,
+  "potentiell": 44847,
+  "preis2": 2150,
+  "werbung2": 1.5,
+  "vertrieb2": 15,
+  "absatz2": 6782,
+  "potentiell2": 6455
+ },
+ "markt": {
+  "quelle": "Marktforschungsbericht P4 (Markt 1)",
+  "firmen": [
+   "U1",
+   "U2",
+   "U3",
+   "U4",
+   "U5",
+   "U6"
+  ],
+  "status": [
+   "Gen. 2",
+   "Gen. 2",
+   "Gen. 2",
+   "Gen. 2",
+   "Gen. 2",
+   "Gen. 1 Relaunched"
+  ],
+  "preis": [
+   3225,
+   3300,
+   3300,
+   3400,
+   3150,
+   3200
+  ],
+  "technologie": [
+   109.22,
+   113.48,
+   113.59,
+   117.3,
+   111.3,
+   112.25
+  ],
+  "oekologie": [
+   115.58,
+   119.99,
+   118.28,
+   110.12,
+   116.1,
+   116.84
+  ],
+  "werbung": [
+   9.0,
+   11.0,
+   8.0,
+   7.0,
+   8.5,
+   7.5
+  ],
+  "vertrieb": [
+   110,
+   170,
+   110,
+   115,
+   155,
+   115
+  ],
+  "zufriedenheit": [
+   88.46,
+   77.1,
+   75.1,
+   80.73,
+   87.3,
+   83.97
+  ],
+  "bekanntheit": [
+   68.92,
+   68.75,
+   68.38,
+   64.42,
+   68.35,
+   66.68
+  ],
+  "potentiell": [
+   44847,
+   48248,
+   41499,
+   38487,
+   52467,
+   42158
+  ],
+  "tatsaechlich": [
+   44847,
+   48248,
+   41499,
+   38487,
+   52467,
+   42158
+  ],
+  "ungedeckt": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "grossabnehmer": [
+   7000,
+   4000,
+   7000,
+   6000,
+   7000,
+   0
+  ],
+  "ausschreibung_gebote": [
+   0,
+   2850,
+   2590,
+   2800,
+   2449,
+   0
+  ]
+ },
+ "markt2": {
+  "quelle": "Marktforschungsbericht P4 (Markt 2, Preise in FCU; erste Periode mit Markt 2)",
+  "firmen": [
+   "U1",
+   "U2",
+   "U3",
+   "U4",
+   "U5",
+   "U6"
+  ],
+  "preis_fcu": [
+   2150,
+   5000,
+   2200,
+   2300,
+   2100,
+   2240
+  ],
+  "werbung": [
+   1.5,
+   1.0,
+   2.0,
+   1.0,
+   1.2,
+   0.75
+  ],
+  "vertrieb": [
+   15,
+   10,
+   20,
+   12,
+   18,
+   12
+  ],
+  "zufriedenheit": [
+   85.84,
+   84.41,
+   83.3,
+   84.39,
+   85.06,
+   81.95
+  ],
+  "bekanntheit": [
+   40.75,
+   37.75,
+   41.5,
+   36.25,
+   38.35,
+   36.25
+  ],
+  "potentiell": [
+   6455,
+   1120,
+   6839,
+   5147,
+   6998,
+   4605
+  ],
+  "tatsaechlich": [
+   6782,
+   1176,
+   5301,
+   5408,
+   7352,
+   4838
+  ],
+  "ungedeckt": [
+   0,
+   0,
+   1537,
+   0,
+   0,
+   0
+  ],
+  "hinweis": "U2 verlangt 5.000 FCU (Ausreißer, Absatz nur 1.120). Tatsächlicher Absatz liegt bei 5 Firmen über dem potentiellen: dort landet 80 % der ungedeckten Nachfrage von U3 (0,8 × 1.537 = 1.230). Marktvolumen Markt 2 = 31.164 potentiell (11,6 % von Markt 1: 267.706)."
+ },
+ "produkt": {
+  "gen2": true,
+  "name": "Copy Classic Gen. 2",
+  "tech": [
+   109.22,
+   "F&E-Bericht P4"
+  ],
+  "oeko": [
+   115.58,
+   "F&E-Bericht P4"
+  ],
+  "wa": [
+   1.05,
+   "F&E-Bericht P4"
+  ],
+  "q": "Gen. 2 seit P4 am Markt (Neueinführung in P4). Gen.-1-Fertiglager wurde in P4 als Restposten verkauft (80 % der Herstellkosten, Einzahlung unter Sonstige Einzahlungen) und mit 20 % abgeschrieben.",
+  "tech_kum_invest_hinweis": "Technologie-Investitionen Copy Classic je Periode (TNB04): P0 1,54 · P3 Gen. 2 (150 MA × 45 TEUR ≈ 6,75) · P4 Gen. 2 5,64."
+ }
+}

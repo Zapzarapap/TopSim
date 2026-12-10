@@ -118,7 +118,7 @@ function formular() {
 function annahmenHtml() {
   const gruppen = [
     ['Nachfrage und Konkurrenz', ['absatz_fix', 'wachstum', 'wachstum_pess', 'wachstum_opt', 'konk_preis', 'konk_preis_spanne', 'konk_werbung', 'konk_vertrieb', 'eigenfaktor', 'vorsicht', 'neuerung', 'spillover']],
-    ...(N.markt2 ? [['Markt 2 und Relaunch (alles geschätzt)', ['m2_faktor', 'm2_konk_preis', 'm2_skala', 'relaunch_wirkung']]] : []),
+    ...(N.markt2 ? [['Markt 2 und Relaunch', ['absatz2_fix', 'm2_faktor', 'm2_konk_preis', 'm2_konk_werbung', 'm2_konk_vertrieb', 'm2_skala', 'relaunch_wirkung']]] : []),
     ['Personal und Produktivität', ['fluk_fe', 'fehl', 'motiv', 'quali', 'lern', 'fluk_ek', 'fluk_vw', 'fluk_fue', 'fluk_vt']],
     ['Material und Fertigung', ['wa_index', 'nacharbeit']],
   ];
@@ -212,10 +212,12 @@ function hinweise() {
   // ---- Markt 2, Relaunch, Neueinführung, Instandhaltung: alles, was das Modell nur schätzen kann
   if (N.markt2) {
     const kursP = Math.round(+F.preis / N.markt2.wechselkurs);
-    if (F.m2 && !(+F.preis2 > 0)) add('gelb', `Markt 2 ist angehakt, aber der Preis ist 0 → kein Absatz Markt 2. Zum Vergleich: Markt-1-Preis ${fz(+F.preis)} € entspricht ${fz(kursP)} FCU bei Kurs ${fz(N.markt2.wechselkurs, 2)}.`);
+    if (N.pro) add('info', `<b>COPY Pro:</b> Entwicklung in P${PLAN} möglich, Markteinführung erst P${PLAN + 1}, Classic hat bei Engpässen Priorität. Das Modell bildet Pro noch nicht ab (Daten unter Wirtschaftsnachrichten).`);
+  if (N.gen2_text && stand.produkt && stand.produkt.gen2) add('info', `<b>Gen. 2 am Markt:</b> ${N.gen2_text} Technologieindex Ende P${stand.periode}: ${fz(W0(stand.fertigung.tech_index), 1)}.`);
+  if (F.m2 && !(+F.preis2 > 0)) add('gelb', `Markt 2 ist angehakt, aber der Preis ist 0 → kein Absatz Markt 2. Zum Vergleich: Markt-1-Preis ${fz(+F.preis)} € entspricht ${fz(kursP)} FCU bei Kurs ${fz(N.markt2.wechselkurs, 2)}.`);
     if (res.m2on) {
       const lo = sz.pess.v('absatz2'), hi = sz.opt.v('absatz2'), ohne = M.rechne(stand, N, { ...F, m2: false }, A), dPue = v('pue') - ohne.v('pue');
-      add('info', `<b>Markt 2 (geschätzt, nicht gemessen):</b> erwartet ${fz(v('absatz2'))} Stück (pess. ${fz(lo)} · opt. ${fz(hi)}), Umsatz ${M.fm(v('umsatz_m2'))}; gegenüber „nicht aktiv“ ${dPue >= 0 ? '+' : '−'}${fz(Math.abs(dPue), 2)} MEUR Periodenüberschuss. Grundlage: Marktvolumen ${fz(N.markt2.anteil * 100, 0)} % von Markt 1 (≈ ${fz(v('m2_vol'))} Stück), unser Anteil ${fz(v('m2_anteil'), 1)} %.`);
+      add('info', `<b>Markt 2 (${stand.markt2 ? 'Modell an P' + stand.periode + ' kalibriert; Konkurrenz weiter geschätzt' : 'geschätzt, nicht gemessen'}):</b> erwartet ${fz(v('absatz2'))} Stück (pess. ${fz(lo)} · opt. ${fz(hi)}), Umsatz ${M.fm(v('umsatz_m2'))}; gegenüber „nicht aktiv“ ${dPue >= 0 ? '+' : '−'}${fz(Math.abs(dPue), 2)} MEUR Periodenüberschuss. Grundlage: Marktvolumen ${fz(N.markt2.anteil * 100, 0)} % von Markt 1 (≈ ${fz(v('m2_vol'))} Stück), unser Anteil ${fz(v('m2_anteil'), 1)} %.`);
       add('gelb', `<b>Nicht bestimmbar bei Markt 2:</b> (1) Preisniveau der Konkurrenz in FCU (angenommen ${fz(A.m2_konk_preis)} FCU); (2) unser Anteil als neuer Anbieter ohne Bekanntheit (Faktor ${fz(A.m2_faktor, 2)} auf das faire Sechstel); (3) Wirkung von Werbung und Vertrieb im kleinen Markt (Skalierung ${fz(A.m2_skala, 1)}); (4) ob „ca. 10 %“ sich auf die Vor- oder die Planperiode bezieht; (5) Zahlungsziel (hier wie Markt 1: 80 % sofort) und Kursänderungen; (6) Zusatzkosten wie Zoll oder Verpackung (nur 75 € Transport). Alle Werte stehen im Reiter Annahmen und lassen sich dort ändern.`);
       if (res.v('fe_lager_end') === 0 && v('absatz2') < v('nachfrage2')) add('gelb', `Markt 2: Nachfrage ${fz(v('nachfrage2'))} Stück, aber nur ${fz(v('absatz2'))} lieferbar, weil Markt 1 und Großabnehmer Vorrang haben.`);
     }
@@ -227,7 +229,7 @@ function hinweise() {
     add(F.relaunch ? 'gelb' : 'info', `<b>Relaunch Gen. 1:</b> kostet ${fz(K, 1)} MEUR einmalig. Mit der <i>geratenen</i> Wirkung von +${fz(A.relaunch_wirkung * 100, 1)} % Nachfrage ändert er das Betriebsergebnis um ${sgn(r1.v('be') - r0.v('be'))} MEUR (inkl. der Kosten). Break-even erst bei ca. ${Number.isFinite(be) ? '+' + fz(be * 100, 1) + ' %' : '– (keine zusätzlichen Verkäufe möglich, Kapazität/Lager ist die Grenze)'} Nachfrage. Die echte Wirkung steht nirgends; die Nachricht sagt nur „fängt besser auf“.`);
     if (F.relaunch && F.neu) add('rot', 'Relaunch und Neueinführung Gen. 2 gleichzeitig: laut Wirtschaftsnachricht gibt es den Relaunch nur, solange Gen. 2 nicht eingeführt ist.');
   }
-  if (F.neu) {
+  if (F.neu && stand.neuentwicklung) {
     const nw = stand.neuentwicklung, g1 = [W0(stand.fertigung.tech_index), W0(stand.fertigung.oeko_index), W0(stand.fertigung.wa_index)], g2 = [v('g2_tech'), v('g2_oeko'), v('g2_wa')];
     const okI = g2.every((x, i) => x > g1[i]);
     add('rot', `<b>Neueinführung Gen. 2 angehakt:</b> Gen. 2 läge laut Schätzung bei Technologie ${fz(g2[0], 1)} / Ökologie ${fz(g2[1], 1)} / Wertanalyse ${fz(g2[2], 2)} gegenüber Gen. 1 ${fz(g1[0], 1)} / ${fz(g1[1], 1)} / ${fz(g1[2], 2)} → Voraussetzung ${okI ? 'laut Schätzung erfüllt' : 'NICHT erfüllt (Umsatzeinbruch droht)'}. Unklar, ob die Indizes zu Beginn oder am Ende der Periode zählen. Produktion von Gen. 2 (50 Stück je MA, 0,9 Kapazitätseinheiten je Gerät, Einsatzstoffe, Betriebsstoffe) ist im Modell. Die Nachfragewirkung (Neuerungseffekt) ist eine <b>Annahme</b> (Reiter Annahmen), kein gemessener Wert.`);

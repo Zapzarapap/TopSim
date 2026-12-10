@@ -557,7 +557,7 @@
    "mafo_text": "Marktforschungsbericht kostet 0,25 MEUR (Handbuch: 0,10; P3-Kostenartenrechnung: Werbung/MaFo/CI 13,25 = 9 + 4 + 0,25)"
   },
   "entscheidung": {
-   "quelle": "Startwerte (Platzhalter, nicht TOPSIM-Vorbelegung): P3 fortgeschrieben, Gen. 2 wie im Formular (150 MA, Ökologie 9, Wertanalyse 4), Fertigung 46.000 wegen −10 % Nachfrage, kurzfristiger Kredit 30 MEUR, Markt 2 aktiv mit Preis ≈ Markt-1-Preis / 1,50. Die TOPSIM-Vorbelegung (Screenshot) hat Instandhaltung Typ C = 0 → Kapazität sinkt auf ca. 35.000 Stück, deshalb nicht übernommen.",
+   "quelle": "Entscheidungsprotokoll P4 (Sammelbericht P4, Blatt 20)",
    "preis": 3225,
    "werbung": 9.0,
    "vertrieb": 110,
@@ -565,10 +565,284 @@
    "tech": 0,
    "oeko": 0,
    "wa": 0,
+   "ga": 7000,
+   "aus_preis": 0,
+   "mafo": true,
+   "einkauf": 50000,
+   "fertigung": 61900,
+   "inv": {
+    "A": 0,
+    "B": 0,
+    "C": 0
+   },
+   "rat": {
+    "A": 0,
+    "B": 0,
+    "C": 0
+   },
+   "ih": {
+    "A": 1.5,
+    "B": 0,
+    "C": 1.5
+   },
+   "desinv": [],
+   "umwelt": 0,
+   "po": 0,
+   "pers_fe": 0,
+   "training": 1000,
+   "pnk": 40,
+   "kurz": 15,
+   "lang": 0,
+   "wp": 0,
+   "div": 0,
+   "plan_absatz": 50000,
+   "plan_ekr": 46,
+   "plan_ocf": 35,
+   "tech2": 120,
+   "oeko2": 4.0,
+   "wa2": 4.0,
+   "m2": true,
+   "preis2": 2150,
+   "werb2": 1.5,
+   "vertr2": 15,
+   "relaunch": false,
+   "neu": true,
+   "plan_absatz2": 4900
+  },
+  "ist": {
+   "quelle": "Sammelbericht P4 (reports.xls)",
+   "absatz": 44847,
+   "absatz2": 6782,
+   "absatz_ga": 7000,
+   "fertigung": 61900,
+   "kap_anl": 55775,
+   "pers_end_fe": 1237,
+   "einsetzbar": 1205,
+   "produktivitaet": 53.73,
+   "ausl_anl": 99.88,
+   "ausl_pers": 95.62,
+   "umsatz": 185.05,
+   "umsatz_m1": 144.63,
+   "umsatz_m2": 21.87,
+   "umsatz_ga": 18.55,
+   "k_es": 24.28,
+   "k_bs": 2.48,
+   "k_lohn": 58.48,
+   "k_eek": 2.15,
+   "k_sozial": 0.36,
+   "k_pnk": 23.39,
+   "k_pens": 2.92,
+   "k_afa_geb": 0.25,
+   "k_afa_anl": 5.5,
+   "k_afa_umw": 0.45,
+   "k_fix": 5.25,
+   "k_ih": 5.5,
+   "k_po": 0,
+   "k_umw": 0,
+   "k_nach": 2.64,
+   "k_lager": 0.43,
+   "k_werb": 14.65,
+   "k_fue": 8.0,
+   "k_transp": 1.63,
+   "k_schicht": 0,
+   "k_verkverl": 0,
+   "hk_stk": 1701.95,
+   "bestv": 5.57,
+   "be": 30.58,
+   "zinsen": 1.2,
+   "gvst": 29.38,
+   "steuern": 13.22,
+   "pue": 16.16,
+   "kasse": 8.54,
+   "ueberz": 0,
+   "ford": 33.3,
+   "es_wert": 0.87,
+   "fe_wert": 5.57,
+   "maschinen": 46.7,
+   "ek": 62.84,
+   "bilanzsumme": 101.73,
+   "ez_sum": 205.67,
+   "az_sum": 197.23,
+   "az_pers": 84.03,
+   "az_mat": 22.48,
+   "ez_sonst": 6.65,
+   "ocf": 31.28,
+   "ekr": 34.62,
+   "pers_ek": 27,
+   "pers_vw": 234,
+   "fluk_fe": 78,
+   "fehl": 32,
+   "umw_ind": 109.71,
+   "pq": 82.81,
+   "hinweise": "Gen.-1-Fertiglager (3.977 Stück, 8,32 MEUR) wurde in P4 als Restposten für 6,65 MEUR (80 %) verkauft: Einzahlung unter Sonstige Einzahlungen (nicht im Umsatz), Verlust 1,66 MEUR als Abschreibung Fertigerzeugnisse im Sonstigen Aufwand. Bestandsveränderung 5,57 = gesamter Endbestand, Abgang 58.629 × 1.701,95 € = HK des Umsatzes 99,78. Einsatzstoffe: Zugang 50.000 × 400 € (Gen.-2-Preis Staffel 3), Abgang 58.952 = 61.900 / 1,05 (Wertanalyse Gen. 2). Steuern 45 % × 29,38 = 13,22: der P3-Verlust (2,47) wurde NICHT verrechnet.",
+   "k_restverl": 1.66
+  }
+ },
+ "5": {
+  "nachrichten": {
+   "quelle": "Wirtschaftsnachrichten für Periode 5 (Screenshots 10.12.)",
+   "wachstum": [
+    -0.2,
+    -0.15,
+    -0.1
+   ],
+   "wachstum_text": "Branchennews: Nachfrage Markt 1 geht weiter zurück um 10–20 % (Szenarien −20 / −15 / −10 %). Zum Vergleich P3→P4: tatsächlich −12,1 % (potentieller Absatz alle Firmen, Nachrichten: −13 / −10 / −7 %).",
+   "konj_text": "Konjunkturelle Abschwung setzte im 2. Halbjahr P4 ein. Eckwerte P5: Sozialprodukt real −0,3 %, Investitionen real −1,4 %, Lebenshaltung +1 %, Löhne und Gehälter konstant. Sozialplankosten fallen für jede Entlassung an (Solidaritätspakt).",
+   "gehalt": {
+    "ek": 32000,
+    "vw": 30000,
+    "fe": 32000,
+    "fue": 47000,
+    "vt": 43000
+   },
+   "gehalt_text": "Löhne und Gehälter bleiben konstant → wie P4 (Einkauf 32, Verwaltung 30, Fertigung 32, F&E 47, Vertrieb 43 TEUR)",
+   "betriebsstoff": 46,
+   "betriebsstoff_text": "Gen. 1: nicht erwähnt → wie P4. Gen. 2: 40 € je Stück (P4 bestätigt: 2,48 MEUR / 61.900 = 40,06 €)",
+   "es_preise": [
+    750,
+    635,
+    519,
+    462
+   ],
+   "es_text": "Einsatzstoffe Gen. 1 steigen kräftig (Änderungstabelle P4→P5: 750 / 635 / 519 / 462 €, bis +15 %). Gen. 2 bleibt wie angekündigt 600 / 500 / 400 / 350 € (P4 bestätigt: 400 € bei 50.000 Einheiten). Mit Gen. 2 am Markt zählt nur der Gen.-2-Preis.",
+   "einstellung": 14000,
+   "entlassung": 10000,
+   "zins": {
+    "kurz": 0.08,
+    "lang": 0.07,
+    "ueberz": 0.13
+   },
+   "zins_text": "Zinsen in den P5-Nachrichten nicht erwähnt → Basis wie P4 (8,0 % / 7,0 % / 13,0 %). Ratingeffekt: Rating AA (P4 BB → AA) laut Handbuch-Tabelle.",
+   "zins_wp": 0.015,
+   "zins_wp_text": "nicht genannt → wie P4 (1,5 %)",
+   "ga_max": 0,
+   "ga_preis": 2650,
+   "ausschreibung_menge": 50,
+   "ausschreibung_text": "Stadtverwaltung Oberdorf bittet um ein günstiges Angebot über 50 Farb-Kopiergeräte (P4: 9.000). Lieferzeitpunkt steht nicht im Text → wie bisher Gebot in P5, Lieferung in P6 angenommen. Großabnehmer: für das aktuelle Geschäftsjahr nicht in Sicht. P4-Ausschreibung (9.000 Stück): Gebote U2 2.850, U3 2.590, U4 2.800, U5 2.449 €; wir haben nicht geboten.",
+   "anlagen_preis": {
+    "A": 20,
+    "B": 25,
+    "C": 30
+   },
+   "anlagen_text": "nicht erwähnt → Typ C 30 MEUR",
+   "grundprod": 45,
+   "grundprod_text": "Gen. 1: 45. Gen. 2: 50 Stück je Mitarbeiter laut Datenblatt (P4 bestätigt: 53,73 = 50 × 1,032 × 1,041)",
+   "sp_ab_erster": true,
+   "sp_text": "Sozialplankosten für jede Entlassung (Solidaritätspakt). Tarifvereinbarung: in der Fertigung keine Entlassungen (P3).",
+   "transport1": 70,
+   "markt2": {
+    "anteil": 0.1,
+    "wechselkurs": 1.5,
+    "transport": 165,
+    "wachstum": [
+     0.2,
+     0.25,
+     0.3
+    ],
+    "text": "Markt 2: Absatzsteigerung um 20–30 % erwartet (Szenarien +20 / +25 / +30 %). Transportkosten steigen drastisch (Lkw-Maut): Markt 1 25 → 70 €/Stück, Markt 2 75 → 165 €/Stück. Wechselkurs nicht erwähnt → 1,50."
+   },
+   "gen2_text": "Gen. 2 ist seit P4 am Markt. Experten: sehr großes Interesse an Gen. 2 mit einem Technologieindex von mindestens 125,0 (unser Stand 109,22). Unternehmen mit kumuliert mindestens 30 MEUR Technologie-Investition gelten als Technologievorreiter: ca. +2 % Marktanteil (nicht im Modell).",
+   "gen2": {
+    "ma_prod": 50,
+    "kap_einheiten": 0.9,
+    "es_einheiten": 1,
+    "betriebsstoff": 40,
+    "es_preise": [
+     600,
+     500,
+     400,
+     350
+    ]
+   },
+   "mafo": 0.25,
+   "pro": {
+    "text": "COPY Pro (internetfähiger Farbkopierer): Abschluss der Entwicklung in P5 möglich, Markteinführung erst P6; bei Fertigungsengpässen hat COPY Classic Priorität. P6: 2.000–3.000 Geräte je Teilnehmer in Markt 1, Preisvorstellung 7.500–8.500 €, keine Kannibalisierung. P7/P8 Wachstum >50 %/Periode. Ab P7 auch Markt 2: 5–6 Mio. FCU je Teilnehmer, ca. 4.900 FCU je Gerät. Indizes bei Einführung mind. 100 (Technologie und Ökologie), sonst Imageverlust. Entwicklungsleistung ca. 200 Personenjahre für Technologie 100.",
+    "stand_p4": {
+     "tech": 80,
+     "oeko": 80,
+     "wa": 0.9,
+     "hinweis": "Bild nennt Wertanalyse „90“, F&E-Bericht P4: 0,9 → 0,9 verwendet"
+    },
+    "fertigung": {
+     "es_einheiten": 1,
+     "kap_einheiten": 2,
+     "ma_prod": 18,
+     "betriebsstoff": 140
+    },
+    "es_preise": [
+     2250,
+     2150,
+     2050,
+     1975
+    ],
+    "fremdbezug": [
+     [
+      0,
+      5750
+     ],
+     [
+      5000,
+      5250
+     ],
+     [
+      7000,
+      4900
+     ],
+     [
+      20000,
+      4550
+     ]
+    ],
+    "fremdbezug_max": 30000,
+    "transport": {
+     "m1": 123,
+     "m2": 225
+    },
+    "ek_vw_aufwand": {
+     "umsatz": [
+      25,
+      40,
+      50,
+      75,
+      100,
+      125,
+      150
+     ],
+     "ek": [
+      6,
+      9,
+      10,
+      13,
+      15,
+      17,
+      19
+     ],
+     "vw": [
+      40,
+      60,
+      70,
+      90,
+      105,
+      115,
+      120
+     ]
+    },
+    "q": "Im Modell noch nicht enthalten (Formularfelder für COPY Pro fehlen noch)."
+   }
+  },
+  "entscheidung": {
+   "quelle": "Startwerte (Platzhalter, nicht TOPSIM-Vorbelegung): P4 fortgeschrieben, Menge an −15 % Markt 1 / +25 % Markt 2 angepasst. Nur zum Rechnen, die echte Planung kommt danach.",
+   "preis": 3225,
+   "werbung": 9.0,
+   "vertrieb": 110,
+   "ci": 4.0,
+   "tech": 120,
+   "oeko": 0,
+   "wa": 0,
    "ga": 0,
    "aus_preis": 0,
    "mafo": true,
-   "einkauf": 38000,
+   "einkauf": 42000,
    "fertigung": 46000,
    "inv": {
     "A": 0,
@@ -581,9 +855,9 @@
     "C": 0
    },
    "ih": {
-    "A": 1.0,
+    "A": 1.5,
     "B": 0,
-    "C": 1.0
+    "C": 1.5
    },
    "desinv": [],
    "umwelt": 0,
@@ -591,23 +865,23 @@
    "pers_fe": 0,
    "training": 1000,
    "pnk": 40,
-   "kurz": 30,
+   "kurz": 10,
    "lang": 0,
    "wp": 0,
    "div": 0,
-   "plan_absatz": 44700,
-   "plan_ekr": -24,
-   "plan_ocf": 4,
-   "tech2": 150,
-   "oeko2": 9.0,
-   "wa2": 4.0,
+   "plan_absatz": 38000,
+   "plan_ekr": 30,
+   "plan_ocf": 25,
+   "tech2": 0,
+   "oeko2": 0,
+   "wa2": 0,
    "m2": true,
    "preis2": 2150,
-   "werb2": 0,
-   "vertr2": 0,
+   "werb2": 1.5,
+   "vertr2": 15,
    "relaunch": false,
    "neu": false,
-   "plan_absatz2": 2100
+   "plan_absatz2": 7500
   }
  }
 }

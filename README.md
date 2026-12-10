@@ -10,7 +10,7 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 |---|---|
 | `index.html`, `app.js` | Oberfläche: Formular wie in TOPSIM, Kennzahlen, Hinweise, Reiter, Rechenweg-Panel |
 | `modell.js` | Rechenmodell. Jede Größe wird mit Rechenweg, Quelle und Verlässlichkeit abgelegt |
-| `daten/stand_p{n}.json` | Stand Ende Periode n (Ausgangslage für n+1), jeder Wert mit Fundstelle im Bericht. Aktuell p0, p1, p2 |
+| `daten/stand_p{n}.json` | Stand Ende Periode n (Ausgangslage für n+1), jeder Wert mit Fundstelle im Bericht. Aktuell p0 bis p4 |
 | `daten/perioden.json` | je Periode: Wirtschaftsnachrichten, Entscheidungen, Ist-Werte |
 | `tools/pruefen.mjs` | Backtest der letzten gelaufenen Periode und Plan der neuesten auf der Konsole (`node tools/pruefen.mjs [Backtest-Periode] [Planperiode]`) |
 
@@ -74,3 +74,14 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 - Gen.-1-Fertiglager geht in der Einführungsperiode als Restposten an Auslandskunden (80 % der Herstellkosten), der Rest wird verschrottet.
 - Neuerungseffekt auf die Nachfrage Markt 1: +10 % (Annahme, Hebel im Reiter Annahmen). Die Nachricht sagt nur „deutlich höher“.
 - Nicht gesetzt: Wirkung auf spätere Perioden.
+
+
+## Stand P4 → Planung P5 (10.12.2026)
+
+- Restposten Gen. 1 bei Einführung von Gen. 2: Erlös 80 % der Lagerbestandswerts als Sonstige Einzahlung (nicht Umsatz), Verlust 20 % als Abschreibung Fertigerzeugnisse im Sonstigen Aufwand (nicht zahlungswirksam). Bestandsveränderung = ganzer Endbestand.
+- Steuern P4 = 45 % vom Ergebnis ohne Verlustvortrag (P3-Verlust ist im Gewinnvortrag aufgegangen, `verlustvortrag` = 0).
+- Gen. 2 live (`stand.produkt.gen2`): Einkaufspreise 600/500/400/350, Betriebsstoffe 40 €, 0,9 Kapazitätseinheiten je Gerät, 50 Stück je MA, Wertanalyse +0,005 je MEUR. Neuerungseffekt nicht messbar, Standard 0.
+- Markt 2 an P4 kalibriert (potentieller Absatz je Firma, Wachstum aus den Nachrichten). Konkurrenzverhalten bleibt Annahme.
+- Lernkurve (Produktivitätsindex II) und Einarbeitung als Tabelle mit 4 bzw. 5 Punkten.
+- COPY Pro: nur Daten in `perioden.json` (P5 `nachrichten.pro`), noch nicht im Formular oder Modell.
+- Backtest P4: PÜ 16,40 (Modell) vs. 16,16 (Ist); Rest ist Nacharbeit (Gen.-2-Indizes) und Motivationsindex.
