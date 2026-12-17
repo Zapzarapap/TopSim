@@ -115,3 +115,14 @@ if (NP.regeln) {
 nah('Motivation 68,07 → Index 1,033', M.motivIdx(68.07), 1.033, 1e-9);
 nah('Motivation 51,09 → Index 1,002', M.motivIdx(51.09), 1.002, 1e-9);
 nah('Motivation 62,28 → Fluktuation 5,15 %', M.flukFe(62.28), 0.0515, 1e-9);
+
+// 7. Technologieindex als Nachfragefaktor (Regression P1 bis P5, Gen. 2 live)
+{ const msT = M.marktschaetzung(sP.markt, sP.markt_hist), msO = M.marktschaetzung(sP.markt, sP.markt_hist, { ohneTech: true });
+  pruefe('Regression enthält Technologieindex (30 Beobachtungen)', msT.mitTech === true && msT.t > 0.2 && msT.t < 1.5);
+  pruefe('Ohne Technologie: 3 Größen, kein Techeffekt', msO.mitTech === false && msO.t === 0);
+  nah('Technologiezuwachs: 0,94 MEUR → +2,64 (P5 real)', M.techZuwachs(0.94), 2.64, 1e-9);
+  nah('Technologiezuwachs: 5,64 MEUR → +13,57 (P4 real)', M.techZuwachs(5.64), 13.57, 1e-9);
+  const nT = o => M.nachfrage(sP, { ...AP, ...(o.A || {}) }, { ...F0, ...(o.F || {}) }, msT).N;
+  pruefe('Mehr F&E-Personal Gen. 2 erhöht die Nachfrage', nT({ F: { tech2: 120 } }) > nT({ F: { tech2: 20 } }));
+  pruefe('Stärkere Konkurrenz-Technologie senkt die Nachfrage', nT({ A: { konk_tech: AP.konk_tech + 10 } }) < nT({}));
+}

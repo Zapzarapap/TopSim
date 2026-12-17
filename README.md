@@ -10,7 +10,7 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 |---|---|
 | `index.html`, `app.js` | Oberfläche: Formular wie in TOPSIM, Kennzahlen, Hinweise, Reiter, Rechenweg-Panel |
 | `modell.js` | Rechenmodell. Jede Größe wird mit Rechenweg, Quelle und Verlässlichkeit abgelegt |
-| `daten/stand_p{n}.json` | Stand Ende Periode n (Ausgangslage für n+1), jeder Wert mit Fundstelle im Bericht. Aktuell p0 bis p4 |
+| `daten/stand_p{n}.json` | Stand Ende Periode n (Ausgangslage für n+1), jeder Wert mit Fundstelle im Bericht. Aktuell p0 bis p5 |
 | `daten/perioden.json` | je Periode: Wirtschaftsnachrichten, Entscheidungen, Ist-Werte |
 | `tools/pruefen.mjs` | Backtest der letzten gelaufenen Periode und Plan der neuesten auf der Konsole (`node tools/pruefen.mjs [Backtest-Periode] [Planperiode]`) |
 
@@ -85,3 +85,14 @@ Läuft über GitHub Pages ohne Build-Schritt. Lokal nur über einen Webserver (`
 - Lernkurve (Produktivitätsindex II) und Einarbeitung als Tabelle mit 4 bzw. 5 Punkten.
 - COPY Pro: nur Daten in `perioden.json` (P5 `nachrichten.pro`), noch nicht im Formular oder Modell.
 - Backtest P4: PÜ 16,40 (Modell) vs. 16,16 (Ist); Rest ist Nacharbeit (Gen.-2-Indizes) und Motivationsindex.
+
+
+## Stand P5 → Planung P6 (17.12.2026)
+
+- Sozialplan ab der ersten Entlassung in **allen** Abteilungen (nicht nur Fertigung); Satz nach Quote 15.000 / 20.000 / 25.000 €. In der Liquiditätsrechnung steht er unter Sonstigen Auszahlungen.
+- Regeländerungen je Periode über `nachrichten.regeln` in `perioden.json` (überschreiben die Handbuchwerte in `R`): P6 Steuer 55 %, Zahlungseingang 75 %, Pension 6 %, Überstundensperre, Umweltindex 110, neue Anlagendaten (Typ A 25 MEUR / 15.000 / 0,8 / 108 …).
+- Motivationsindex der Folgeperiode und Fluktuation Fertigung folgen aus der Mitarbeitermotivation Ende der Vorperiode (4 Berichte, monoton): 51,09 → 1,002 / 5,93 %; 68,07 → 1,033 / 4,69 %.
+- Lernkurve um den Punkt 240.400 → 1,057 ergänzt; Wertanalyse Gen. 2 sättigt bei etwa 1,054 (weitere Ausgaben lohnen kaum).
+- Nachfrage: Technologieindex (ln) als vierte Einflussgröße der gepoolten Regression (30 Beobachtungen P1 bis P5, Elastizität ca. 0,65 ± 0,25). Annahmen `konk_tech` und `konk_tech_plus` (Konkurrenz zieht weiter davon). Zuwachs Technologie je MEUR F&E aus P3 bis P5 (`KAL.tech`).
+- Backtest P5: Periodenüberschuss Modell 8,87 vs. Ist 8,93. Der Ist-Überschuss enthält 21,18 MEUR Bestandsveränderung: ohne Lageraufbau läge das Betriebsergebnis bei etwa −3.
+- Bilanz P5: Pensionsrückstellungen mit 26,32 statt 26,33 angesetzt (Rundungsausgleich, gerundete Berichtswerte lagen 0,01 über der Bilanzsumme).

@@ -62,6 +62,7 @@ export const KAL = {
   wa: { sat: 1.0536, ksat: 0.47, k2: 0.005, q2: 'Gen. 2: P3 0,90 → 1,03 (+0,13 bei 4 MEUR), P4 1,03 → 1,05 (+0,02 bei 4 MEUR), P5 1,05 → 1,0528 (+0,003 bei 1 MEUR): Sättigung bei etwa 1,054 (Exponentialkurve an die 3 Punkte angepasst). Weitere Wertanalyse lohnt kaum noch.', k: 0.02, q: 'Wertanalyseindex: P0 1,00 → P1 1,02 → P2 1,04, je 1,0 MEUR Beratung (+0,02 je MEUR). Nur dieser eine Ausgabenwert beobachtet, andere Werte linear hochgerechnet.' },
   motiv: { x: [51.09, 57.75, 62.28, 68.07], y: [1.002, 1.016, 1.025, 1.033], q: 'Motivationsindex der Periode t aus der Mitarbeitermotivation Ende t−1 (Fertigungsberichte): 51,09 → 1,002 (P4); 57,75 → 1,016 (P3); 62,28 → 1,025 (P2); 68,07 → 1,033 (P5). Monoton, fast linear (+0,0018 je Punkt). Was die Motivation selbst treibt, ist nicht bekannt.' },
   fluk: { x: [51.09, 57.75, 62.28, 68.07], y: [0.0593, 0.0552, 0.0515, 0.0469], q: 'Fluktuationsrate Fertigung der Periode t aus der Motivation Ende t−1: 51,09 → 5,93 % (P4); 57,75 → 5,52 % (P3); 62,28 → 5,15 % (P2); 68,07 → 4,69 % (P5). Monoton, fast linear (−0,073 %-Punkte je Motivationspunkt).' },
+  tech: { x: [0.94, 5.64, 6.75], y: [2.64, 13.57, 15.65], rand: 1.5, q: 'Technologieindex Gen. 2: Zuwachs je Periode bei 0,94 MEUR F&E-Personal (P5) +2,64, 5,64 MEUR (P4) +13,57, 6,75 MEUR (P3) +15,65 (≈ 2,3 bis 2,8 Punkte je MEUR); darüber mit 1,5 Punkten je MEUR (Annahme, abnehmender Ertrag laut Handbuch). Der Index sinkt ohne F&E nicht (Gen. 1 blieb P2 bis P5 bei 104,9).' },
   lern: { x: [40000, 80500, 124500, 178500, 240400], y: [1, 1.014, 1.027, 1.041, 1.057], steigung: 2.6e-7, q: 'Produktivitätsindex II (TNB03): kumulierte Fertigung bis Vorperiode 40.000 → 1,000; 80.500 → 1,014; 124.500 → 1,027; 178.500 → 1,041; 240.400 → 1,057. Dazwischen linear, darüber mit +2,6 · 10⁻⁷ je Stück fortgeschrieben (etwa die letzte Steigung).' },
   einarb: { x: [0, 0.0586, 0.0822, 0.1716, 0.3984], y: [1.03, 1, 0.989, 0.959, 0.933], steigung_ende: -0.115, minimum: 0.85, q: 'Einarbeitungsindex je Anteil neuer MA (TNB03): P4 0,0 % → 1,030 (nur 1 Punkt, davor nie unter 5,9 % beobachtet); P0 5,86 % → 1,000; P1 8,22 % → 0,989; P2 17,16 % → 0,959; P3 39,84 % → 0,933. Linear dazwischen (Kurve flacht ab). Über 40 % mit der letzten Steigung (−0,115) extrapoliert.' },
   nach: { b: 51.6, q: 'Nacharbeit je Stück (EUR) = Basis (Indizes) + 51,6 € × Anteil neuer MA: P1 34,57 €, P2 39,77 €, P3 51,48 € bei 8,2 / 17,2 / 39,8 % neuer MA (Steigung P1→P2 58, P2→P3 52 € je 100 %). Die Basis liegt bei ca. 30–31 € (Technologie, Ökologie, Wertanalyse ändern sie in der Größe nicht bekannt).' },
@@ -102,10 +103,10 @@ function loese(X, y) { // kleinste Quadrate über Normalgleichungen
 // Mit Historie (frühere Marktberichte): Schätzung über mehrere Perioden gemeinsam, je Periode eigener Achsenabschnitt
 // (Marktwachstum steckt darin), gemeinsame Steigungen. Perioden ohne Preisunterschiede (P0: alle 3.000 €) tragen nichts bei.
 const hatVarianz = m => m && m.potentiell && m.preis && new Set(m.preis.map(x => +x.toFixed(2))).size > 1;
-function schaetzeEin(markt) {
+function schaetzeEin(markt, mitT = false) {
   const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
-  const pq = mean(markt.preis), wq = mean(markt.werbung), vq = mean(markt.vertrieb);
-  return { pq, wq, vq, X: markt.preis.map((p, i) => [Math.log(p / pq), markt.werbung[i] - wq, markt.vertrieb[i] - vq]), y: markt.potentiell.map(Math.log) };
+  const pq = mean(markt.preis), wq = mean(markt.werbung), vq = mean(markt.vertrieb), tq = mitT ? mean(markt.technologie) : 1;
+  return { pq, wq, vq, tq, X: markt.preis.map((p, i) => [Math.log(p / pq), markt.werbung[i] - wq, markt.vertrieb[i] - vq, ...(mitT ? [Math.log(markt.technologie[i] / tq)] : [])]), y: markt.potentiell.map(Math.log) };
 }
 function inverse(M) { const k = M.length, A = M.map((r, i) => [...r, ...Array.from({ length: k }, (_, j) => +(i === j))]);
   for (let c = 0; c < k; c++) { let p = c; for (let z = c + 1; z < k; z++) if (Math.abs(A[z][c]) > Math.abs(A[p][c])) p = z; [A[c], A[p]] = [A[p], A[c]];
@@ -113,28 +114,36 @@ function inverse(M) { const k = M.length, A = M.map((r, i) => [...r, ...Array.fr
     for (let z = 0; z < k; z++) if (z !== c) { const f = A[z][c]; for (let q = 0; q < 2 * k; q++) A[z][q] -= f * A[c][q]; } }
   return A.map(r => r.slice(k)); }
 
-export function marktschaetzung(markt, historie = []) {
+const hatTech = m => m && Array.isArray(m.technologie) && m.technologie.length === m.preis.length && m.technologie.every(Number.isFinite);
+export function marktschaetzung(markt, historie = [], opt = {}) {
   const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
-  const alle = [...(historie || []).filter(hatVarianz), markt];
-  const E = alle.map(schaetzeEin), akt = E[E.length - 1];
+  const histV = (historie || []).filter(hatVarianz);
+  // Technologieindex als vierte Einflussgröße, sobald er in der aktuellen und mindestens 2 früheren Perioden vorliegt (P1 bis P5: 30 Beobachtungen)
+  const histT = histV.filter(hatTech), mitT = opt.ohneTech !== true && hatTech(markt) && histT.length >= 2;
+  const alle = mitT ? [...histT, markt] : [...histV, markt], K = mitT ? 4 : 3, ix = Array.from({ length: K }, (_, i) => i);
+  const E = alle.map(m => schaetzeEin(m, mitT)), akt = E[E.length - 1];
   // innerhalb jeder Periode zentrieren (= Achsenabschnitt je Periode)
   const Xz = [], yz = [];
-  E.forEach(e => { const mx = [0, 1, 2].map(j => mean(e.X.map(r => r[j]))), my = mean(e.y); e.X.forEach((r, i) => { Xz.push(r.map((v, j) => v - mx[j])); yz.push(e.y[i] - my); }); });
+  E.forEach(e => { const mx = ix.map(j => mean(e.X.map(r => r[j]))), my = mean(e.y); e.X.forEach((r, i) => { Xz.push(r.map((v, j) => v - mx[j])); yz.push(e.y[i] - my); }); });
   const b = loese(Xz, yz); if (!b) return null;
   const res = yz.map((v, i) => v - Xz[i].reduce((s, x, j) => s + x * b[j], 0));
-  const df = yz.length - E.length - 3, sigma = df > 0 ? Math.sqrt(res.reduce((s, r) => s + r * r, 0) / df) : NaN;
-  const Iv = inverse([0, 1, 2].map(a => [0, 1, 2].map(c => Xz.reduce((s, r) => s + r[a] * r[c], 0))));
-  const se = Iv && df > 0 ? [0, 1, 2].map(j => sigma * Math.sqrt(Iv[j][j])) : [NaN, NaN, NaN];
-  const cAkt = mean(akt.y) - [0, 1, 2].reduce((s, j) => s + b[j] * mean(akt.X.map(r => r[j])), 0);
+  const df = yz.length - E.length - K, sigma = df > 0 ? Math.sqrt(res.reduce((s, r) => s + r * r, 0) / df) : NaN;
+  const Iv = inverse(ix.map(a => ix.map(c => Xz.reduce((s, r) => s + r[a] * r[c], 0))));
+  const se = Iv && df > 0 ? ix.map(j => sigma * Math.sqrt(Iv[j][j])) : ix.map(() => NaN);
+  const cAkt = mean(akt.y) - ix.reduce((s, j) => s + b[j] * mean(akt.X.map(r => r[j])), 0);
   const fitE = e => e.X.map(r => Math.exp(cAkt + r.reduce((s, x, j) => s + x * b[j], 0)));
   const fit = fitE(akt), pot = markt.potentiell;
   // Eigenfaktor U1: Mittel der Abweichung von U1 über alle Perioden (je Periode mit eigenem Achsenabschnitt)
-  const restU1 = E.map(e => { const c = mean(e.y) - [0, 1, 2].reduce((s, j) => s + b[j] * mean(e.X.map(r => r[j])), 0); return Math.exp(e.y[0]) / Math.exp(c + e.X[0].reduce((s, x, j) => s + x * b[j], 0)) - 1; });
+  const restU1 = E.map(e => { const c = mean(e.y) - ix.reduce((s, j) => s + b[j] * mean(e.X.map(r => r[j])), 0); return Math.exp(e.y[0]) / Math.exp(c + e.X[0].reduce((s, x, j) => s + x * b[j], 0)) - 1; });
   const ym = Math.exp(mean(akt.y));
-  return { c: cAkt, e: b[0], w: b[1], v: b[2], se_e: se[0], se_w: se[1], se_v: se[2], sigma, df, perioden: E.length, pq: akt.pq, wq: akt.wq, vq: akt.vq,
+  return { c: cAkt, e: b[0], w: b[1], v: b[2], t: mitT ? b[3] : 0, se_e: se[0], se_w: se[1], se_v: se[2], se_t: mitT ? se[3] : NaN, mitTech: mitT, tq: akt.tq, sigma, df, perioden: E.length, pq: akt.pq, wq: akt.wq, vq: akt.vq,
     fit, rest: pot.map((p, i) => p / fit[i] - 1), rest_u1_hist: restU1, eigen: mean(restU1),
     w_stk: b[1] * ym, v_stk: b[2] * ym, summe: pot.reduce((s, x) => s + x, 0), n: pot.length };
 }
+
+// Technologieindex am Periodenende aus der F&E-Besetzung (Gen. 2 live): Zuwachs je investierter MEUR aus P3 bis P5 (2,32 / 2,41 / 2,81 Punkte je MEUR), darüber nimmt der Ertrag laut Handbuch ab (Annahme)
+export function techZuwachs(meur) { const T = KAL.tech; return meur <= 0 ? 0 : meur >= T.x[T.x.length - 1] ? T.y[T.y.length - 1] + T.rand * (meur - T.x[T.x.length - 1]) : interp(meur, { x: [0, ...T.x], y: [0, ...T.y] }); }
+export function techEnde(stand, A, F) { const base = W(stand.fertigung.tech_index); return base + techZuwachs(n(F.tech2) * n(A.gehalt_fue) / 1e6); }
 
 // Nachfrage U1 für gegebene Annahmen (ohne Lieferengpässe der Konkurrenz)
 export function nachfrage(stand, A, F, ms, szen = 'basis') {
@@ -143,12 +152,17 @@ export function nachfrage(stand, A, F, ms, szen = 'basis') {
   const p = Math.max(1, n(F.preis)), kw = n(A.konk_werbung), kv = n(A.konk_vertrieb);
   const pq = (p + 5 * kp) / 6, wq = (n(F.werbung) + 5 * kw) / 6, vq = (n(F.vertrieb) + 5 * kv) / 6;
   const lnp = Math.log(Math.min(1.3, Math.max(0.75, p / pq)));   // Schutz vor Extrapolation weit außerhalb der Daten (erlaubt sind ±5 %)
-  const ln = ms.c + Math.log(1 + g) + ms.e * lnp + ms.w * (n(F.werbung) - wq) + ms.v * (n(F.vertrieb) - vq);
+  let lnT = 0, techUs = null, kt = null, tq = null;
+  if (ms.mitTech && stand.fertigung && stand.fertigung.tech_index) {   // Technologieindex: unser Wert am Periodenende gegen den Durchschnitt aller 6
+    techUs = techEnde(stand, A, F); kt = n(A.konk_tech) + n(A.konk_tech_plus); tq = (techUs + 5 * kt) / 6;
+    lnT = ms.t * Math.log(Math.min(1.5, Math.max(0.7, techUs / tq)));
+  }
+  const ln = ms.c + Math.log(1 + g) + ms.e * lnp + ms.w * (n(F.werbung) - wq) + ms.v * (n(F.vertrieb) - vq) + lnT;
   const eigen = n(A.eigenfaktor);
   const pf = szen === 'pess' ? 1 - n(A.prognose_fehler) : szen === 'opt' ? 1 + n(A.prognose_fehler) : 1;
   const vs = 1 + n(A.vorsicht), rl = F.relaunch ? 1 + n(A.relaunch_wirkung) : 1;
   const N = Math.exp(ln) * (1 + eigen) * pf * vs * rl;
-  return { g, kp, pq, wq, vq, lnp, ln, roh: Math.exp(ln), eigen, vs, rl, N: Math.max(0, rnd(N + n(A.spillover))) };
+  return { g, kp, pq, wq, vq, lnp, lnT, techUs, kt, tq, ln, roh: Math.exp(ln), eigen, vs, rl, N: Math.max(0, rnd(N + n(A.spillover))) };
 }
 
 // Nachfrage Markt 2 (neu, keine Daten): Marktvolumen × fairer Anteil × Preis-/Werbe-/Vertriebswirkung wie Markt 1.
@@ -175,6 +189,7 @@ export function nachfrage2(stand, N, A, F, ms, szen = 'basis') {
 export function motivIdx(m) { const T = KAL.motiv, e = T.x.length - 1, s = 0.00183; return +(m < T.x[0] ? T.y[0] + s * (m - T.x[0]) : m > T.x[e] ? T.y[e] + s * (m - T.x[e]) : interp(m, T)).toFixed(3); }   // zwischen den Punkten linear, außerhalb mit +0,0018 je Punkt
 export function flukFe(m) { const T = KAL.fluk, e = T.x.length - 1, s = -0.00073; return m < T.x[0] ? T.y[0] + s * (m - T.x[0]) : m > T.x[e] ? Math.max(0.02, T.y[e] + s * (m - T.x[e])) : interp(m, T); }
 export function lernIndex(kum) { const L = KAL.lern, m = L.x.length - 1; return +(kum >= L.x[m] ? L.y[m] + L.steigung * (kum - L.x[m]) : interp(kum, L)).toFixed(3); }
+function techDefaults(stand, mk, k, avg) { const t = mk.technologie; return t ? { konk_tech: +avg(k(t)).toFixed(1), konk_tech_plus: +(0.5 * Math.max(0, avg(k(t)) - avg(k(stand.markt_hist && stand.markt_hist.length && stand.markt_hist[stand.markt_hist.length - 1].technologie || t)))).toFixed(1) } : {}; }
 function m2Defaults(stand, N, ms, mk, k, avg) {
   const M = stand.markt2, wk = (N.markt2 && N.markt2.wechselkurs) || 1.5;
   if (!M || !ms) return { m2_faktor: 0.5, m2_konk_preis: Math.round(Math.round(avg(k(mk.preis)) * 1.02) / wk), m2_konk_werbung: 0, m2_konk_vertrieb: 0 };
@@ -204,6 +219,7 @@ export function standardAnnahmen(stand, N) {
     spillover: 0,
     vorsicht: 0,
     neuerung: 0,
+    gehalt_fue: n(N.gehalt.fue), ...techDefaults(stand, mk, k, avg),
     ...m2Defaults(stand, N, ms, mk, k, avg), m2_skala: 1, relaunch_wirkung: 0.03,
     fluk_ek: fl.ek[0] / fl.ek[1], fluk_vw: fl.vw[0] / fl.vw[1], fluk_fe: ft.motivation ? flukFe(W(ft.motivation)) : fl.fe[0] / fl.fe[1], fluk_fue: fl.fue[0] / fl.fue[1], fluk_vt: fl.vt[0] / fl.vt[1],
     fehl: ft.fehlzeiten[0] / ft.fehlzeiten[1],
@@ -222,6 +238,8 @@ export const ANNAHMEN = {
   konk_preis: ['Ø-Preis der 5 Konkurrenten in der Planperiode', 'EUR', 'schaetz', 'Schätzung: Ø der Konkurrenz in der Vorperiode + 2 % „normaler Preisanstieg“ (Lebenshaltungskosten +2 %). Nicht vorhersehbar!'],
   konk_preis_spanne: ['Spanne Konkurrenzpreis für die Szenarien ±', '%', 'schaetz', 'pessimistisch: Konkurrenz erhöht weniger, optimistisch: mehr'],
   konk_werbung: ['Ø-Werbung der Konkurrenz', 'MEUR', 'schaetz', 'Annahme: Ø der Konkurrenz in der Vorperiode (TNB02)'],
+  konk_tech: ['Ø Technologieindex der Konkurrenz (aktuell)', 'Index', 'schaetz', 'Ø der 5 Konkurrenten im Marktforschungsbericht der Vorperiode. Wirkt nur, wenn die Regression den Technologieindex enthält (ab 3 Berichten mit Technologiewerten).'],
+  konk_tech_plus: ['Technologie Konkurrenz: Zuwachs bis zum Periodenende', 'Punkte', 'schaetz', 'Annahme: halber Zuwachs der Vorperiode (P4 → P5: U2 bis U5 im Schnitt +16,4 Punkte, P3 → P4 +8,0). Wer weiter investiert, zieht uns relativ davon.'],
   konk_vertrieb: ['Ø-Vertriebsmitarbeiter der Konkurrenz', 'Anzahl', 'schaetz', 'Annahme: Ø der Konkurrenz in der Vorperiode (TNB02)'],
   eigenfaktor: ['Eigenfaktor U1 (was das Modell bei uns nicht erklärt)', '%', 'kalib', 'Mittlere Abweichung unseres potentiellen Absatzes von der Modellkurve über alle Perioden mit Preisunterschieden (Bekanntheit, Zufriedenheit, Technologie). Schwankt zwischen den Perioden um ±1–2 %.'],
   spillover: ['Zusatznachfrage durch Lieferengpässe der Konkurrenz', 'Stück', 'schaetz', 'Handbuch S. 14: 80 % ungedeckter Nachfrage gehen an die anderen. P1 bekamen wir so ca. +1.500 Stück. Nicht planbar, daher Standard 0.'],

@@ -117,7 +117,7 @@ function formular() {
 
 function annahmenHtml() {
   const gruppen = [
-    ['Nachfrage und Konkurrenz', ['absatz_fix', 'wachstum', 'wachstum_pess', 'wachstum_opt', 'konk_preis', 'konk_preis_spanne', 'konk_werbung', 'konk_vertrieb', 'eigenfaktor', 'vorsicht', 'neuerung', 'spillover']],
+    ['Nachfrage und Konkurrenz', ['absatz_fix', 'wachstum', 'wachstum_pess', 'wachstum_opt', 'konk_preis', 'konk_preis_spanne', 'konk_werbung', 'konk_vertrieb', 'konk_tech', 'konk_tech_plus', 'eigenfaktor', 'vorsicht', 'neuerung', 'spillover']],
     ...(N.markt2 ? [['Markt 2 und Relaunch', ['absatz2_fix', 'm2_faktor', 'm2_konk_preis', 'm2_konk_werbung', 'm2_konk_vertrieb', 'm2_skala', 'relaunch_wirkung']]] : []),
     ['Personal und Produktivität', ['fluk_fe', 'fehl', 'motiv', 'quali', 'lern', 'fluk_ek', 'fluk_vw', 'fluk_fue', 'fluk_vt']],
     ['Material und Fertigung', ['wa_index', 'nacharbeit']],
@@ -375,11 +375,12 @@ function nachfrageTab() {
   let h = `<div class="warnbox"><b>Hier ist die größte Unsicherheit.</b> Die Nachfrage hängt davon ab, was die Konkurrenz in P${PLAN} macht, und das kann niemand vorhersagen. Das Modell ist eine begründete Schätzung, keine Spielregel.</div>
   <h2>1. Wie das Modell entsteht</h2>
   <p>Der Marktforschungsbericht P${stand.periode} (TNB02) zeigt für alle 6 Unternehmen Preis, Werbung, Vertrieb und den <i>potentiellen</i> Absatz (Nachfrage ohne Lieferengpässe). Daraus wird per Regression geschätzt, wie stark Preis, Werbung und Vertrieb die Nachfrage verschieben:</p>
-  <div class="formel">ln(Nachfrage) = ${fz(ms.c, 3)} ${ms.e < 0 ? '−' : '+'} ${fz(Math.abs(ms.e), 2)} × ln(Preis / Ø-Preis) + ${fz(ms.w, 4)} × (Werbung − Ø) + ${fz(ms.v, 5)} × (Vertrieb − Ø)</div>
+  <div class="formel">ln(Nachfrage) = ${fz(ms.c, 3)} ${ms.e < 0 ? '−' : '+'} ${fz(Math.abs(ms.e), 2)} × ln(Preis / Ø-Preis) + ${fz(ms.w, 4)} × (Werbung − Ø) + ${fz(ms.v, 5)} × (Vertrieb − Ø)${ms.mitTech ? ` + ${fz(ms.t, 2)} × ln(Technologie / Ø-Technologie)` : ''}</div>
   <ul>
     <li><b>Preis:</b> 1 % teurer als der Marktdurchschnitt ≈ ${fz(-ms.e, 1)} % weniger Nachfrage (± ${fz(ms.se_e, 1)}). Das ist deutlich stärker als „reaktionsarm“ klingt.</li>
     <li><b>Werbung:</b> +1 MEUR über dem Schnitt ≈ +${fz(ms.w_stk)} Stück (± ${fz(ms.se_w / ms.w * ms.w_stk)}; Handbuch: ca. +2.000).</li>
     <li><b>Vertrieb:</b> +1 Mitarbeiter über dem Schnitt ≈ +${fz(ms.v_stk)} Stück (± ${fz(ms.se_v / ms.v * ms.v_stk)}; Handbuch: ca. +200). Statistisch kaum von 0 zu unterscheiden.</li>
+    ${ms.mitTech ? `<li><b>Technologie:</b> 1 % höherer Technologieindex als der Marktdurchschnitt ≈ +${fz(ms.t, 2)} % Nachfrage (± ${fz(ms.se_t, 2)}). Seit P4 ziehen U2 bis U5 mit Technologie 126 bis 136 davon (wir 111,9). Wer nicht investiert, verliert relativ jede Periode Nachfrage, auch wenn der eigene Index gleich bleibt.</li>` : ''}
   </ul>
   <p class="klein">Geschätzt über ${ms.perioden} Periode${ms.perioden > 1 ? 'n gemeinsam' : ''} (${ms.n * ms.perioden} Datenpunkte, Reststreuung ${fz(ms.sigma * 100, 1)} %). Eine einzelne Periode allein schwankt stark (P2 allein: Preiselastizität −1,3 statt −3,6, weil die Preise fast gleich waren). Der Rückwärtstest (P1-Modell → P2) lag je Firma im Mittel 5 % daneben, bei uns 9 % zu niedrig. Deshalb gibt es das ±${fz(+A.prognose_fehler * 100, 0)} %-Band. Technologie, Ökologie, Bekanntheit und Kundenzufriedenheit stecken nur indirekt drin (im „Eigenfaktor“). Das Modell kennt nur den <i>relativen</i> Preis zu den anderen; wie der Gesamtmarkt auf ein gemeinsames Preisniveau reagiert, steckt im Wachstum.</p>
   <table><tr><th>Unternehmen</th><th>Preis</th><th>Werbung</th><th>Vertrieb</th><th>Technologie</th><th>potentieller Absatz</th><th>Modell</th><th>Abweichung</th><th>tatsächlich</th></tr>
