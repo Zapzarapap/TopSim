@@ -185,7 +185,8 @@ function kacheln() {
 function hinweise() {
   const H = [], v = res.v, add = (c, t) => H.push([c, t]);
   const verfM1 = v('verfuegbar') - v('ga_lief');
-  if (v('fert') < +F.fertigung) add('rot', `Fertigung ${fz(F.fertigung)} geht nicht: Maximum mit Überstunden ${fz(v('fert'))} Stück. Mehr Personal oder Anlagen nötig.`);
+  if (v('fert') < +F.fertigung) { const mA = v('fert_max_anl'), mP = v('fert_max_pers'), ue = (N.regeln && N.regeln.ueberstunden != null ? N.regeln.ueberstunden : 0.1) > 0, grund = mA < mP ? `die Anlagen (${fz(mA)} Stück; Personal würde bis ${fz(mP)} reichen)` : mP < mA ? `das Personal (${fz(mP)} Stück; die Anlagen würden bis ${fz(mA)} reichen)` : `Anlagen und Personal (je ${fz(mA)} Stück)`;
+    add('rot', `Fertigung ${fz(F.fertigung)} geht nicht: Maximum ${ue ? 'mit Überstunden' : '(Überstundensperre, keine Überstunden)'} ${fz(v('fert'))} Stück. Begrenzt durch ${grund}.`); }
   if (v('k_schicht') > 0) add('rot', `Auslastung über 100 % → Zusatzschicht 2,50 MEUR, mehr Nacharbeit, Überstundenzuschlag. Anlagen ${fz(v('ausl_anl'), 1)} %, Personal ${fz(v('ausl_pers'), 1)} %.`);
   if (v('ueberz') > 0) add('rot', `Kasse reicht nicht: automatischer Überziehungskredit ${M.fm(v('ueberz'))} zu ${fz(v('zins_ueberz'), 1)} %. Ein kurzfristiger Kredit kostet nur ${fz(v('zins_kurz'), 1)} %.`);
   if (sz.pess.v('ungedeckt') > 0) add('gelb', `Nachfrage übersteigt das Angebot schon im pessimistischen Fall (${fz(sz.pess.v('nachfrage'))} vs. ${fz(verfM1)} Stück; Basis ${fz(v('nachfrage'))}). Ungedeckte Nachfrage geht zu 80 % an die Konkurrenz und kann die Kundenzufriedenheit senken. Optionen: Preis erhöhen (Basis-Nachfrage = Angebot bei ca. ${fz(M.preisFuerMenge(stand, N, F, A, verfM1))} €), Fertigung/Kapazität ausbauen.`);

@@ -356,8 +356,10 @@ export function rechne(stand, N, F, A, opt = {}) {
   def('kap_anl_ue', 'Anlagenkapazität mit Überstunden', 'Stück', kapAnl * (1 + r('ueberstunden')), { d: ['kap_anl'], f: `${fz(kapAnl)} × 1,10`, q: R.ueberstunden[1] });
   def('kap_pers_ue', 'Personalkapazität mit Überstunden', 'Stück', kapPers * (1 + r('ueberstunden')), { s: 'kalib', d: ['kap_pers'], f: `${fz(kapPers)} × 1,10`, q: R.ueberstunden[1] });
   const fertMax = Math.floor(Math.min(kapAnl * (1 + r('ueberstunden')) / kapEinh, V('kap_pers_ue')) + 1e-9);
+  def('fert_max_anl', 'Fertigungsgrenze durch Anlagen', 'Stück', Math.floor(kapAnl * (1 + r('ueberstunden')) / kapEinh + 1e-9), { d: ['kap_anl_ue'], f: `${fz(kapAnl)} × ${fz(1 + r('ueberstunden'), 2)} / ${fz(kapEinh, 2)} Einheiten je Gerät` });
+  def('fert_max_pers', 'Fertigungsgrenze durch Personal', 'Stück', Math.floor(V('kap_pers_ue') + 1e-9), { d: ['kap_pers_ue'], f: `${fz(V('kap_pers_ue'))}` });
   const fertIst = def('fert', 'Tatsächliche Fertigung', 'Stück', Math.min(fert, fertMax), { s: fert > fertMax ? 'kalib' : 'ein', d: fert > fertMax ? ['F_fertigung', 'kap_anl_ue', 'kap_pers_ue'] : ['F_fertigung'],
-    f: `min(${fz(fert)} geplant; ${fz(fertMax)} max. mit Überstunden)`, n: fert > fertMax ? `Achtung: ${fz(fert - fertMax)} Stück können nicht gefertigt werden.` : '' });
+    f: `min(${fz(fert)} geplant; ${fz(fertMax)} max.${r('ueberstunden') > 0 ? ' mit Überstunden' : ' (Überstundensperre)'})`, n: fert > fertMax ? `Achtung: ${fz(fert - fertMax)} Stück können nicht gefertigt werden.` : '' });
   def('ausl_anl', 'Auslastung Anlagen', '%', kapStk === 0 ? 0 : fertIst / kapStk * 100, { d: ['fert', 'kap_anl'], f: `${fz(fertIst)} / ${fz(kapAnl)}`, q: 'TNB03: Fertigung / Kapazität ohne Überstunden' });
   def('ausl_pers', 'Auslastung Personal', '%', kapPers === 0 ? 0 : fertIst / kapPers * 100, { s: 'kalib', d: ['fert', 'kap_pers'], f: `${fz(fertIst)} / ${fz(kapPers)}`, q: 'TNB03: Fertigung / (einsetzbares Personal × Produktivität)', n: 'Probe P1: 40.500 / (835 × 50,09) = 96,84 % = TNB03.' });
   const schicht = (fertIst > kapStk + 0.5 || fertIst > kapPers + 0.5) ? r('zusatzschicht') : 0;
