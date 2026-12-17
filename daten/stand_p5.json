@@ -1,0 +1,475 @@
+{
+ "titel": "Stand Ende Periode 5 (Ausgangslage für die Planung von Periode 6)",
+ "periode": 5,
+ "quelle": "Sammelbericht Periode 5 (reports.xls), Unternehmen 1",
+ "bilanz": {
+  "kasse": [
+   0.1,
+   "Bilanz P5: Kassenbestand (Mindestkasse)"
+  ],
+  "forderungen": [
+   27.53,
+   "Bilanz P5: Forderungen aus L&L (20 % × (115,62 + 22,04); fließen in P6 zu, Zahlungseingang P6 aber nur 75 % sofort)"
+  ],
+  "wertpapiere": [
+   0,
+   "Bilanz P5"
+  ],
+  "kredit_kurz": [
+   25.0,
+   "Bilanz P5: Verbindlichkeiten Restlaufzeit unter 1 Periode (werden in P6 automatisch getilgt)"
+  ],
+  "ueberziehung": [
+   5.52,
+   "Bilanz P5: Überziehungskredit (wird in P6 zurückgezahlt, Zins 10 % in P5)"
+  ],
+  "kredit_lang": [
+   0,
+   "Bilanz P5: Restlaufzeit über 10 Perioden"
+  ],
+  "zins_lang": [
+   0,
+   "kein langfristiger Kredit vorhanden"
+  ],
+  "pensionen": [
+   26.32,
+   "Bilanz P5: Pensionsrückstellungen 26,33 (23,89 + 2,44). Hier 26,32, weil die gerundeten Bilanzwerte sonst 0,01 über der Bilanzsumme 128,62 liegen (Rundungsausgleich)"
+  ],
+  "gez_kapital": [
+   15.0,
+   "Bilanz P5"
+  ],
+  "kapitalruecklage": [
+   2.5,
+   "Bilanz P5"
+  ],
+  "gewinnruecklage": [
+   7.5,
+   "Bilanz P5"
+  ],
+  "gewinnvortrag": [
+   46.78,
+   "GuV P5 Ergebnisverwendung: Gewinnvortrag nach PÜ P5 (37,84 + 8,93; = max. Dividende in P6)"
+  ],
+  "eigenkapital": [
+   71.78,
+   "Bilanz P5: Eigenkapital"
+  ],
+  "grundstuecke": [
+   6.5,
+   "Bilanz P5: Grundstücke und Bauten"
+  ],
+  "maschinen": [
+   60.75,
+   "Bilanz P5: Maschinen und Betriebsausstattung (Anlagen 58,50 + Umwelttechnik 2,25)"
+  ],
+  "verlustvortrag": [
+   0,
+   "Kein Verlustvortrag (Gewinnvortrag positiv)"
+  ]
+ },
+ "lager": {
+  "es_menge": [
+   19872,
+   "Lagerbericht P5: Lagerendbestand Einsatzstoffe"
+  ],
+  "es_wert": [
+   6.99,
+   "Lagerbericht P5: Lagerendbestand Einsatzstoffe (351,81 EUR/Stück)"
+  ],
+  "fe_menge": [
+   15861,
+   "Lagerbericht P5: Lagerendbestand Fertigprodukte"
+  ],
+  "fe_wert": [
+   26.75,
+   "Lagerbericht P5: Lagerendbestand Fertigprodukte (1.686,47 EUR/Stück)"
+  ]
+ },
+ "personal": {
+  "ek": [
+   25,
+   "Personalbericht P5: Endbestand Einkauf"
+  ],
+  "vw": [
+   213,
+   "Personalbericht P5: Endbestand Verwaltung"
+  ],
+  "fe": [
+   1079,
+   "Personalbericht P5: Endbestand Fertigung"
+  ],
+  "fue": [
+   20,
+   "Personalbericht P5: Endbestand F&E"
+  ],
+  "vt": [
+   145,
+   "Personalbericht P5: Endbestand Vertrieb (Markt 1: 120, Markt 2: 25)"
+  ]
+ },
+ "fluktuation": {
+  "hinweis": "Abgänge durch Fluktuation in P5 und Anfangsbestand P5 (Personalbericht)",
+  "ek": [
+   1,
+   27
+  ],
+  "vw": [
+   9,
+   234
+  ],
+  "fe": [
+   58,
+   1237
+  ],
+  "fue": [
+   5,
+   120
+  ],
+  "vt": [
+   11,
+   125
+  ]
+ },
+ "fertigung": {
+  "fehlzeiten": [
+   27,
+   1079,
+   "Fertigungsbericht P5: Fehlzeiten 27 bei Personalbestand 1.079 (P4: 32 von 1.237)"
+  ],
+  "nacharbeit": [
+   2.37,
+   55000,
+   "Kostenartenrechnung P5: Nacharbeit/Ausschuss 2,37 MEUR bei 55.000 Stück (0 % neue Mitarbeiter)"
+  ],
+  "nacharbeit_vp": [
+   2.64,
+   61900,
+   "P4: 2,64 MEUR bei 61.900 Stück"
+  ],
+  "motivationsindex": [
+   1.033,
+   "Fertigungsbericht P5: Motivationsindex (Motivation 58,58; P4: 68,07 → 1,002)"
+  ],
+  "produktivitaet": [
+   56.26,
+   "Fertigungsbericht P5: Fertigungskapazität pro Mitarbeiter (50 × 1,064 × 1,057; Gen.-2-Basis 50 gilt in P5 noch, ab P6 47)"
+  ],
+  "kum_fertigung": [
+   295400,
+   "240.400 (bis P4) + 55.000 (P5)"
+  ],
+  "po_budget": [
+   0,
+   "Fertigungsbericht P5: Prozessoptimierung"
+  ],
+  "training": [
+   1000,
+   "Fertigungsbericht P5: Trainingsausgaben pro Mitarbeiter"
+  ],
+  "umwelt_kum": [
+   4.5,
+   "Fertigungsbericht P5: kumulierte Investitionen in Umweltanlagen"
+  ],
+  "wa_index": [
+   1.0528,
+   "F&E-Bericht P5: Wertanalyseindex Gen. 2 (angezeigt 1,05; Materialabgang 52.239 für 55.000 Stück → 55.000 / 52.239 = 1,0528)"
+  ],
+  "wa_index_vp": [
+   1.05,
+   "P4: Wertanalyseindex Gen. 2"
+  ],
+  "tech_index": [
+   111.86,
+   "F&E-Bericht P5: Technologieindex Gen. 2 (20 F&E-MA = 0,94 MEUR)"
+  ],
+  "oeko_index": [
+   120.32,
+   "F&E-Bericht P5: Ökologieindex Gen. 2 (1 MEUR)"
+  ],
+  "neu_anteil": [
+   0.0,
+   "Fertigungsbericht P5: Neue Mitarbeiter 0,0 % (100 Entlassungen, keine Einstellungen)"
+  ],
+  "motivation": [
+   58.58,
+   "Fertigungsbericht P5: Mitarbeitermotivation Ende P5. Der Motivationsindex der FOLGEperiode folgt daraus (P4 51,09 → 1,002, P2 57,75 → 1,016, P3 62,28 → 1,025, P5 68,07 → 1,033)"
+  ]
+ },
+ "anlagen": [
+  {
+   "typ": "C",
+   "nr": 5,
+   "bp": 2,
+   "bw": 22.5,
+   "rlz": 11,
+   "afa": 1.5,
+   "rbw": 16.5,
+   "fix": 2.5,
+   "norm": 22000,
+   "umw": 110,
+   "q": "Fertigungsbericht P5, Typ C Nr. 5"
+  },
+  {
+   "typ": "C",
+   "nr": 6,
+   "bp": 3,
+   "bw": 30.0,
+   "rlz": 12,
+   "afa": 2.0,
+   "rbw": 24.0,
+   "fix": 2.5,
+   "norm": 22000,
+   "umw": 110,
+   "q": "Fertigungsbericht P5, Typ C Nr. 6"
+  },
+  {
+   "typ": "A",
+   "nr": 7,
+   "bp": 5,
+   "bw": 20.0,
+   "rlz": 9,
+   "afa": 2.0,
+   "rbw": 18.0,
+   "fix": 0.3,
+   "norm": 14000,
+   "umw": 100,
+   "q": "Fertigungsbericht P5, Typ A Nr. 7 (in P5 gekauft; Nr. 4 in P5 verkauft)"
+  }
+ ],
+ "rationalisierung": {
+  "A": 1.0,
+  "B": 1.0,
+  "C": 1.0
+ },
+ "umsatz": [
+  137.66,
+  "GuV P5: Umsatzerlöse (Basis für Personalbedarf Einkauf/Verwaltung)"
+ ],
+ "rating": [
+  "A",
+  "Unternehmenskennzahlen P5: Kreditrating P5 (AA → A) → bestimmt die Zinsänderung in P6 (−2 %-Punkte)"
+ ],
+ "vorperiode": {
+  "preis": 3250,
+  "werbung": 9.0,
+  "vertrieb": 120,
+  "ci": 4.0,
+  "absatz": 35576,
+  "potentiell": 35576,
+  "preis2": 2150,
+  "werbung2": 3.0,
+  "vertrieb2": 25,
+  "absatz2": 6834,
+  "potentiell2": 6834
+ },
+ "markt": {
+  "quelle": "Marktforschungsbericht P5 (Markt 1)",
+  "firmen": [
+   "U1",
+   "U2",
+   "U3",
+   "U4",
+   "U5",
+   "U6"
+  ],
+  "status": [
+   "Gen. 2",
+   "Gen. 2",
+   "Gen. 2",
+   "Gen. 2",
+   "Gen. 2",
+   "Gen. 1 Relaunched"
+  ],
+  "preis": [
+   3250,
+   3150,
+   3250,
+   3400,
+   3150,
+   3200
+  ],
+  "technologie": [
+   111.86,
+   129.13,
+   129.24,
+   135.93,
+   126.95,
+   115.75
+  ],
+  "oekologie": [
+   120.32,
+   119.99,
+   120.68,
+   130.77,
+   130.16,
+   120.19
+  ],
+  "werbung": [
+   9.0,
+   8.0,
+   7.0,
+   7.5,
+   8.5,
+   11.0
+  ],
+  "vertrieb": [
+   120,
+   150,
+   110,
+   115,
+   155,
+   125
+  ],
+  "zufriedenheit": [
+   84.98,
+   77.56,
+   87.71,
+   83.53,
+   83.25,
+   77.56
+  ],
+  "bekanntheit": [
+   72.02,
+   63.91,
+   68.91,
+   65.11,
+   69.89,
+   70.01
+  ],
+  "potentiell": [
+   35576,
+   41243,
+   36841,
+   34041,
+   44163,
+   38372
+  ],
+  "tatsaechlich": [
+   35576,
+   41243,
+   36841,
+   34041,
+   44163,
+   38372
+  ],
+  "ungedeckt": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "grossabnehmer": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "ausschreibung_gebote": [
+   0,
+   4000,
+   2099,
+   3000,
+   0,
+   0
+  ]
+ },
+ "markt2": {
+  "quelle": "Marktforschungsbericht P5 (Markt 2, Preise in FCU)",
+  "firmen": [
+   "U1",
+   "U2",
+   "U3",
+   "U4",
+   "U5",
+   "U6"
+  ],
+  "preis_fcu": [
+   2150,
+   2133,
+   2200,
+   2350,
+   2100,
+   2200
+  ],
+  "werbung": [
+   3.0,
+   5.0,
+   2.5,
+   1.5,
+   3.5,
+   2.5
+  ],
+  "vertrieb": [
+   25,
+   30,
+   25,
+   18,
+   35,
+   22
+  ],
+  "zufriedenheit": [
+   82.99,
+   85.48,
+   71.64,
+   78.66,
+   81.02,
+   76.72
+  ],
+  "bekanntheit": [
+   52.58,
+   44.14,
+   51.16,
+   42.91,
+   49.64,
+   46.91
+  ],
+  "potentiell": [
+   6834,
+   8171,
+   6705,
+   5400,
+   8539,
+   6055
+  ],
+  "tatsaechlich": [
+   6834,
+   8171,
+   6705,
+   5400,
+   8539,
+   6055
+  ],
+  "ungedeckt": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "hinweis": "Kein Unternehmen mit ungedeckter Nachfrage, tatsächlich = potentiell. Marktvolumen Markt 2 = 41.704 (P4: 31.164 → +33,8 %; Nachrichten P5: +20 / +25 / +30 %), das sind 18,1 % von Markt 1 (230.236)."
+ },
+ "produkt": {
+  "gen2": true,
+  "name": "Copy Classic Gen. 2",
+  "tech": [
+   111.86,
+   "F&E-Bericht P5"
+  ],
+  "oeko": [
+   120.32,
+   "F&E-Bericht P5"
+  ],
+  "wa": [
+   1.0528,
+   "F&E-Bericht P5"
+  ],
+  "q": "Gen. 2 seit P4 am Markt.",
+  "tech_kum_invest_hinweis": "Technologie-Investitionen Copy Classic je Periode: P0 1,54 · P3 Gen. 2 (150 MA ≈ 6,75) · P4 5,64 · P5 0,94 (20 MA × 47 TEUR). Kumuliert Gen. 2 ca. 13,3 MEUR (Technologievorreiter ab 30 MEUR)."
+ }
+}

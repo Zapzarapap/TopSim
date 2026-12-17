@@ -713,8 +713,8 @@
     "ueberz": 0.13
    },
    "zins_text": "Zinsen in den P5-Nachrichten nicht erwähnt → Basis wie P4 (8,0 % / 7,0 % / 13,0 %). Ratingeffekt: Rating AA (P4 BB → AA) laut Handbuch-Tabelle.",
-   "zins_wp": 0.015,
-   "zins_wp_text": "nicht genannt → wie P4 (1,5 %)",
+   "zins_wp": 0.03,
+   "zins_wp_text": "Tabelle der P6-Nachrichten (Spalte Periode 5): Wertpapiere 3,0 % (vorher aus P4 mit 1,5 % angenommen)",
    "ga_max": 0,
    "ga_preis": 2650,
    "ausschreibung_menge": 50,
@@ -831,19 +831,271 @@
    }
   },
   "entscheidung": {
-   "quelle": "Startwerte (Platzhalter, nicht TOPSIM-Vorbelegung): P4 fortgeschrieben, Menge an −15 % Markt 1 / +25 % Markt 2 angepasst. Nur zum Rechnen, die echte Planung kommt danach.",
-   "preis": 3225,
+   "quelle": "Entscheidungsprotokoll P5 (Sammelbericht P5, Blatt 20)",
+   "preis": 3250,
    "werbung": 9.0,
-   "vertrieb": 110,
+   "vertrieb": 120,
    "ci": 4.0,
-   "tech": 120,
+   "tech": 0,
    "oeko": 0,
    "wa": 0,
    "ga": 0,
    "aus_preis": 0,
    "mafo": true,
-   "einkauf": 42000,
-   "fertigung": 46000,
+   "einkauf": 70000,
+   "fertigung": 55000,
+   "inv": {
+    "A": 1,
+    "B": 0,
+    "C": 0
+   },
+   "rat": {
+    "A": 0,
+    "B": 0,
+    "C": 0
+   },
+   "ih": {
+    "A": 0.5,
+    "B": 0,
+    "C": 1.0
+   },
+   "desinv": [
+    "A4"
+   ],
+   "umwelt": 0,
+   "po": 0,
+   "pers_fe": -100,
+   "training": 1000,
+   "pnk": 40,
+   "kurz": 25,
+   "lang": 0,
+   "wp": 0,
+   "div": 0,
+   "plan_absatz": 45000,
+   "plan_ekr": 22,
+   "plan_ocf": 6,
+   "tech2": 20,
+   "oeko2": 1.0,
+   "wa2": 1.0,
+   "m2": true,
+   "preis2": 2150,
+   "werb2": 3.0,
+   "vertr2": 25,
+   "relaunch": false,
+   "neu": false,
+   "plan_absatz2": 10000
+  },
+  "ist": {
+   "quelle": "Sammelbericht P5 (reports.xls)",
+   "absatz": 35576,
+   "absatz2": 6834,
+   "absatz_ga": 0,
+   "fertigung": 55000,
+   "kap_anl": 51600,
+   "pers_end_fe": 1079,
+   "einsetzbar": 1052,
+   "produktivitaet": 56.26,
+   "ausl_anl": 95.93,
+   "ausl_pers": 92.93,
+   "umsatz": 137.66,
+   "umsatz_m1": 115.62,
+   "umsatz_m2": 22.04,
+   "umsatz_ga": 0,
+   "k_es": 18.38,
+   "k_bs": 2.2,
+   "k_lohn": 48.89,
+   "k_eek": 3.59,
+   "k_sozial": 4.07,
+   "k_pnk": 19.56,
+   "k_pens": 2.44,
+   "k_afa_geb": 0.25,
+   "k_afa_anl": 5.5,
+   "k_afa_umw": 0.45,
+   "k_fix": 5.3,
+   "k_ih": 3.5,
+   "k_po": 0,
+   "k_umw": 0,
+   "k_nach": 2.37,
+   "k_lager": 2.58,
+   "k_werb": 16.1,
+   "k_fue": 2.0,
+   "k_transp": 3.62,
+   "k_schicht": 0,
+   "k_verkverl": 0,
+   "k_restverl": 0,
+   "hk_stk": 1685.55,
+   "bestv": 21.18,
+   "be": 18.04,
+   "zinsen": 1.25,
+   "gvst": 16.24,
+   "steuern": 7.31,
+   "pue": 8.93,
+   "kasse": 0.1,
+   "ueberz": 5.52,
+   "ford": 27.53,
+   "es_wert": 6.99,
+   "fe_wert": 26.75,
+   "maschinen": 60.75,
+   "ek": 71.78,
+   "bilanzsumme": 128.62,
+   "ez_sum": 173.95,
+   "az_sum": 182.39,
+   "az_pers": 72.04,
+   "az_mat": 26.7,
+   "ez_sonst": 0,
+   "ocf": -3.96,
+   "ekr": 14.21,
+   "pers_ek": 25,
+   "pers_vw": 213,
+   "fluk_fe": 58,
+   "fehl": 27,
+   "umw_ind": 110.38,
+   "pq": 79.52,
+   "hinweise": "Markt 1 nur 35.576 Stück (Marktvolumen alle Firmen 230.236 = −14,0 % ggü. P4; unser Anteil 15,56 %, P4 16,59 %). Wir hatten die niedrigsten Technologie- (111,86 vs. Ø 124,81) und Ökologieindizes der Gen.-2-Anbieter. Lager Fertigprodukte 15.861 Stück (26,75 MEUR), Bestandsveränderung +21,18. Sozialplan 4,07 MEUR: Fertigung 100 × 15.000, F&E 95 × 25.000, Verwaltung 12 × 15.000, Einkauf 1 × 15.000 → ab der ersten Entlassung in ALLEN Abteilungen, Satz nach Quote (≤ 20 % 15.000, ≤ 40 % 20.000, darüber 25.000). Zinsen: 25 × 5 % = 1,25 (8 % − 3 %-Punkte Rating AA); Überziehung 5,52 × 10 % = 0,55. Typ A Nr. 7 für 20 MEUR gekauft (Kapazität 14.000), Nr. 4 verkauft (Restbuchwert 0). Instandhaltung A 0,5 / C 1,0. Einsatzstoffe 70.000 × 350 = 24,5 MEUR (Lager 19.872), Abgang 52.239 = 55.000 / 1,0528. Produktivität 56,26 = 50 × 1,064 × 1,057 (Motivationsindex 1,033)."
+  }
+ },
+ "6": {
+  "nachrichten": {
+   "quelle": "Wirtschaftsnachrichten für Periode 6 (Screenshots 17.12.)",
+   "wachstum": [
+    0.0,
+    0.03,
+    0.06
+   ],
+   "wachstum_text": "Branchennews: Nachfrage Markt 1 „wird wieder leicht steigen“, ohne Zahl. Annahme: 0 / +3 / +6 % (pess. / Basis / opt.). Zum Vergleich P4→P5: tatsächlich −14,0 % (Nachrichten: −20 / −15 / −10 %).",
+   "konj_text": "Sozialprodukt +2–3 %, Lebenshaltung +3 %, Arbeitszeit der Fertigungsmitarbeiter wird leicht abgesenkt (Gen. 2: 47 statt 50 Stück je MA), Löhne und Gehälter +3 %. Gewerkschaften: Überstundensperre bis auf weiteres; Pensionsrückstellungen ab sofort 6 % statt 5 %. Umweltbundesamt: Umweltindizes ≥ 110 statt 100 gefordert.",
+   "gehalt": {
+    "ek": 33000,
+    "vw": 31000,
+    "fe": 33000,
+    "fue": 49000,
+    "vt": 45000
+   },
+   "gehalt_text": "Tabelle Änderungen P5→P6: Einkauf 33, Verwaltung 31, Fertigung 33, F&E 49, Vertrieb 45 TEUR",
+   "betriebsstoff": 50,
+   "betriebsstoff_text": "Tabelle P6: Betriebsstoffe Gen. 1 50 €, Gen. 2 45 € (P5: 40), Pro 140 €",
+   "es_preise": [
+    788,
+    666,
+    560,
+    525
+   ],
+   "es_text": "Tabelle P6: Einsatzstoffe Gen. 1 788 / 666 / 560 / 525 €, Gen. 2 635 / 560 / 450 / 405 € (P5: 600 / 500 / 400 / 350), Pro 2.250 / 2.150 / 2.050 / 1.975 €. Staffeln 0–29.999 / 30.000–49.999 / 50.000–69.999 / ab 70.000.",
+   "einstellung": 15000,
+   "entlassung": 10000,
+   "zins": {
+    "kurz": 0.09,
+    "lang": 0.08,
+    "ueberz": 0.14
+   },
+   "zins_text": "Tabelle P6: kurzfristig 9 % (P5 8), langfristig 8 % (7), Überziehung 14 % (13), Wertpapiere 4 % (3). Rating A (P5) → Zinseffekt −2 %-Punkte (Handbuch-Tabelle).",
+   "zins_wp": 0.04,
+   "zins_wp_text": "Tabelle P6: Wertpapiere 4,0 %",
+   "ga_max": 5000,
+   "ga_preis": 2500,
+   "ausschreibung_menge": 9000,
+   "ausschreibung_text": "Eine nationale Telefongesellschaft bittet um ein Angebot über 9.000 normale Fotokopiergeräte (Copy Classic). Lieferzeitpunkt steht nicht im Text → wie bisher Gebot in P6, Lieferung in P7 angenommen. P5-Gebote (50 Stück, Stadtverwaltung Oberdorf): U2 4.000, U3 2.099, U4 3.000 €; wir haben nicht geboten.",
+   "anlagen_preis": {
+    "A": 25,
+    "B": 32.5,
+    "C": 38.5
+   },
+   "anlagen_text": "Tabelle P6 Fertigung: Typ A 25 MEUR (Kapazität 15.000, fixe Kosten 0,8, Umweltindex 108, Resterlös 20 %), B 32,5 (19.000 / 2,5 / 112 / 25 %), C 38,5 (25.000 / 3,0 / 114 / 30 %); Abschreibungsdauer 10 / 10 / 15 Perioden",
+   "grundprod": 42,
+   "grundprod_text": "Tabelle P6: Fertigungskapazität pro Person: Gen. 1 42, Gen. 2 47, Pro 18",
+   "sp_ab_erster": true,
+   "sp_text": "Sozialplan ab der ersten Entlassung in allen Abteilungen (Bericht P5), Satz nach Entlassungsquote 15.000 / 20.000 / 25.000 €. Tarifvereinbarung: in der Fertigung keine Entlassungen (P3).",
+   "transport1": 75,
+   "markt2": {
+    "anteil": 0.1,
+    "wechselkurs": 1.4,
+    "transport": 175,
+    "wachstum": [
+     0.2,
+     0.35,
+     0.5
+    ],
+    "text": "Markt 2: Nachfragesteigerung bis zu 50 % möglich, hängt stark vom Preisniveau der Unternehmen ab (Annahme: +20 / +35 / +50 %; P5 tatsächlich +33,8 %). Transport Markt 2 175 € (P5 165). Wechselkurs 1,40 (P5 1,50): gleicher FCU-Preis bringt weniger EUR."
+   },
+   "gen2_text": "Gen. 2 am Markt. Experten wollen Technologieindex ≥ 125 (unser Stand 111,86, Wettbewerber U2–U5 126–136). Technologievorreiter (kumuliert 30 MEUR Technologie-Investition): ca. +2 % Marktanteil (nicht im Modell). Umweltbundesamt: Umweltindizes ≥ 110 statt 100.",
+   "gen2": {
+    "ma_prod": 47,
+    "kap_einheiten": 0.9,
+    "es_einheiten": 1,
+    "betriebsstoff": 45,
+    "es_preise": [
+     635,
+     560,
+     450,
+     405
+    ]
+   },
+   "regeln": {
+    "steuer": 0.55,
+    "zahl_sofort": 0.75,
+    "pension": 0.06,
+    "ueberstunden": 0.0,
+    "umw_ref": 110,
+    "anl": {
+     "A": {
+      "nd": 10,
+      "kap": 15000,
+      "fix": 0.8,
+      "umw": 108,
+      "rest": 0.2
+     },
+     "B": {
+      "nd": 10,
+      "kap": 19000,
+      "fix": 2.5,
+      "umw": 112,
+      "rest": 0.25
+     },
+     "C": {
+      "nd": 15,
+      "kap": 25000,
+      "fix": 3.0,
+      "umw": 114,
+      "rest": 0.3
+     }
+    }
+   },
+   "regeln_text": "Steuersatz 55 % (P5 45), Zahlungseingang 75 % der Umsatzerlöse in der aktuellen Periode (P5 80), Pensionsrückstellungen 6 %, Überstundensperre, Umweltindex-Anforderung 110. Tabelle P6.",
+   "mafo": 0.25,
+   "pro": {
+    "text": "COPY Pro (internetfähiger Farbkopierer): weitere Studien bestätigen, dass in der Periode 6 mit einem Branchenvolumen von ca. 10 % des Farb-Kopierermarktes zu rechnen ist. Preisvorstellungen der Kunden etwa 7.500–8.000 EUR pro Gerät. Einführung in P6 laut P5-Nachricht möglich (Classic hat bei Engpässen Priorität).",
+    "fertigung": "Kapazität pro Person 18, Betriebsstoffe 140 €",
+    "es_preise": [
+     2250,
+     2150,
+     2050,
+     1975
+    ],
+    "fremdbezug": [
+     5750,
+     5250,
+     4900,
+     4550
+    ],
+    "fremdbezug_max": 30000,
+    "transport": 123,
+    "q": "Im Modell noch nicht enthalten (Formularfelder für COPY Pro fehlen noch)."
+   }
+  },
+  "entscheidung": {
+   "quelle": "Startwerte (Platzhalter, nicht TOPSIM-Vorbelegung): P5 fortgeschrieben, Menge an Lagerbestand 15.861 angepasst. Nur zum Rechnen.",
+   "preis": 3250,
+   "werbung": 9.0,
+   "vertrieb": 120,
+   "ci": 4.0,
+   "tech": 0,
+   "oeko": 0,
+   "wa": 0,
+   "ga": 0,
+   "aus_preis": 0,
+   "mafo": true,
+   "einkauf": 12000,
+   "fertigung": 32000,
    "inv": {
     "A": 0,
     "B": 0,
@@ -855,9 +1107,9 @@
     "C": 0
    },
    "ih": {
-    "A": 1.5,
+    "A": 0.5,
     "B": 0,
-    "C": 1.5
+    "C": 1.0
    },
    "desinv": [],
    "umwelt": 0,
@@ -865,23 +1117,23 @@
    "pers_fe": 0,
    "training": 1000,
    "pnk": 40,
-   "kurz": 10,
+   "kurz": 20,
    "lang": 0,
    "wp": 0,
    "div": 0,
    "plan_absatz": 38000,
-   "plan_ekr": 30,
-   "plan_ocf": 25,
-   "tech2": 0,
-   "oeko2": 0,
+   "plan_ekr": 15,
+   "plan_ocf": 0,
+   "tech2": 20,
+   "oeko2": 1.0,
    "wa2": 0,
    "m2": true,
    "preis2": 2150,
-   "werb2": 1.5,
-   "vertr2": 15,
+   "werb2": 3.0,
+   "vertr2": 25,
    "relaunch": false,
    "neu": false,
-   "plan_absatz2": 7500
+   "plan_absatz2": 9000
   }
  }
 }

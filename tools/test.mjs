@@ -58,10 +58,10 @@ pruefe('Werbung wirkt positiv', ms.w > 0);
   nah('Restposten: Verlust 20 % im Sonstigen Aufwand', g2.v('k_restverl'), 0.2 * 8.32, 1e-9);
   nah('Restposten: nicht im Umsatz', g2.v('umsatz'), g2.v('umsatz_m1') + g2.v('umsatz_m2') + g2.v('umsatz_ga'), 1e-9);
   nah('Gen 2 (Einführung): Bilanz geht auf', g2.v('bi_diff'), 0, 1e-6);
-  nah('Gen 2 (Einführung): Wertanalyse Gen. 2 = 1,03 + 4 × 0,005', g2.v('wa_eff'), 1.05, 1e-9);
+  nah('Gen 2 (Einführung): Wertanalyse Gen. 2 aus 1,03 mit 4 MEUR ≈ 1,05 (P4 real)', g2.v('wa_eff'), 1.05, 0.002);
   // Danach (Stand P4): Gen. 2 ist Dauerzustand, kein Restposten und kein Neuerungseffekt mehr
   const r5 = M.rechne(sP, NP, { ...F0, neu: false }, { ...AP, neuerung: 0.1 });
-  pruefe('P5: Gen-2-Einkaufspreise gelten ohne Haken', [600, 500, 400, 350].includes(r5.v('es_preis')));
+  pruefe('Gen 2 live: Gen-2-Einkaufspreise der Nachrichten gelten ohne Haken', NP.gen2.es_preise.includes(r5.v('es_preis')));
   nah('P5: kein Restposten', r5.v('ez_restp') + r5.v('k_restverl'), 0, 1e-12);
   nah('P5: kein Neuerungseffekt', r5.v('nachfrage'), M.rechne(sP, NP, { ...F0, neu: false }, { ...AP, neuerung: 0 }).v('nachfrage'), 1e-9);
   nah('P5: Produktivität Basis 50 (nicht 45)', r5.v('produktivitaet') / (50 * 1) > 1 ? 1 : 0, 1, 0);
@@ -92,7 +92,7 @@ if (NP.markt2) {
   pruefe('Transportkosten Markt 2 gerechnet', base.v('k_transp') > aus.v('k_transp') + base.v('absatz2') * NP.markt2.transport / 1e6 - 1e-6);
   pruefe('Vertrieb Markt 2 erhöht Vertriebspersonal', R({ vertr2: 10 }).v('p_vt_end') === base.v('p_vt_end') + 10);
   pruefe('Werbung Markt 2 kostet Geld', R({ werb2: 1 }).v('k_werb') > base.v('k_werb') + 0.99);
-  nah('Forderungen enthalten 20 % von Markt 2', base.v('bi_ford'), (base.v('umsatz_m1') + base.v('umsatz_m2')) * 0.2, 1e-9);
+  nah('Forderungen enthalten den Rest von Markt 1 + 2 (1 − Zahlungseingang sofort)', base.v('bi_ford'), (base.v('umsatz_m1') + base.v('umsatz_m2')) * (1 - (NP.regeln?.zahl_sofort ?? 0.8)), 1e-9);
   if (NP.relaunch) { const rl = R({ relaunch: true }); pruefe('Relaunch erhöht Nachfrage und kostet', rl.v('nachfrage') > base.v('nachfrage') && rl.v('k_werb') > base.v('k_werb') + NP.relaunch.kosten - 1e-6); }
   pruefe('Vorsichtsabschlag senkt Nachfrage', M.nachfrage(sP, { ...AP, vorsicht: 0 }, F0, ms).N > M.nachfrage(sP, { ...AP, vorsicht: -0.03 }, F0, ms).N);
   for (const [n, o] of Object.entries({ m2_preis0: { preis2: 0 }, m2_riesig: { preis2: 1, werb2: 500, vertr2: 5000 }, m2_neg: { werb2: -5, vertr2: -50 } })) {
@@ -101,3 +101,17 @@ if (NP.markt2) {
 
 console.log(`${ok} Prüfungen ok, ${fehler} fehlgeschlagen`);
 process.exit(fehler ? 1 : 0);
+
+// 6. Regeländerungen P6 (Wirtschaftsnachrichten): Steuer 55 %, Zahlungseingang 75 %, Pension 6 %, Überstundensperre, Sozialplan in allen Abteilungen
+if (NP.regeln) {
+  const R6 = M.rechne(sP, NP, { ...F0, pers_fe: 0 }, AP);
+  nah('P6: Steuern = 55 % vom Gewinn vor Steuern (falls positiv)', R6.v('steuern'), Math.max(0, R6.v('gvst')) * NP.regeln.steuer, 1e-9);
+  nah('P6: Pensionsrückstellungen = 6 % der Löhne ohne Überstunden', R6.v('k_pens'), R6.v('k_lohn') * 0.06, 0.02);
+  pruefe('P6: Überstundensperre, Fertigung höchstens Anlagen-/Personalkapazität ohne Zuschlag', M.rechne(sP, NP, { ...F0, fertigung: 300000 }, AP).v('fert') <= Math.min(M.rechne(sP, NP, F0, AP).v('kap_anl') / 0.9, M.rechne(sP, NP, F0, AP).v('kap_pers')) + 1);
+  const rz = M.rechne(sP, NP, { ...F0, pers_fe: 0 }, AP), rz2 = M.rechne(sP, NP, { ...F0, pers_fe: -30 }, AP);
+  pruefe('Sozialplan ab der ersten Entlassung in der Fertigung', rz2.v('k_sozial') > rz.v('k_sozial'));
+}
+// Motivation → Index und Fluktuation der Folgeperiode (aus 5 Berichten)
+nah('Motivation 68,07 → Index 1,033', M.motivIdx(68.07), 1.033, 1e-9);
+nah('Motivation 51,09 → Index 1,002', M.motivIdx(51.09), 1.002, 1e-9);
+nah('Motivation 62,28 → Fluktuation 5,15 %', M.flukFe(62.28), 0.0515, 1e-9);
